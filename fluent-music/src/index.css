@@ -645,3 +645,34 @@ html[data-material='liquid'].dark .fl-flyout {
 html[data-material='liquid'] .fl-flyout { border-radius: 20px !important; }
 html[data-material='liquid'] .glass-chip { border-radius: 999px !important; }
 .np-dragging { cursor: col-resize; user-select: none; }
+
+/* Now Playing background made from the cover */
+.np-bg { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.np-bg-pan { position: absolute; inset: -7%; will-change: transform; }
+.np-bg-move .np-bg-pan { animation: np-bg-pan 70s ease-in-out infinite alternate; animation-play-state: paused; }
+.np-playing .np-bg-move .np-bg-pan { animation-play-state: running; }
+@keyframes np-bg-pan { from { transform: translate3d(-3%, -2.5%, 0) scale(1); } to { transform: translate3d(3%, 2.5%, 0) scale(1.1); } }
+@media (prefers-reduced-motion: reduce) { .np-bg-move .np-bg-pan { animation: none; } }
+.np-bg-img { display: block; width: 100%; height: 100%; object-fit: cover; animation: np-bg-in 700ms ease-out both; }
+@keyframes np-bg-in { from { opacity: 0; } }
+.np-bg-dim { position: absolute; inset: 0; background: rgb(var(--fl-surface) / 0.3); }
+.np-root[data-np-bg='cover'] .np-bg-dim { background: rgb(var(--fl-surface) / 0.58); }
+.np-root[data-np-bg='blur'] .np-glow { opacity: 0.45; }
+.np-root[data-np-bg='cover'] .np-glow { opacity: 0; }
+
+/* Liquid Glass for every dialog (edit tags, song info, timer, equalizer, ...) */
+html[data-material='liquid'] .fl-dialog {
+  background-color: rgba(255, 255, 255, 0.62) !important;
+  background-image: linear-gradient(145deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.06) 50%, rgba(255, 255, 255, 0.2));
+  border: 1px solid rgba(255, 255, 255, 0.65) !important;
+  border-radius: 28px !important;
+  -webkit-backdrop-filter: blur(30px) saturate(1.6);
+  backdrop-filter: blur(30px) saturate(1.6);
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.85), inset 0 -1.5px 0 rgba(255, 255, 255, 0.2), 0 28px 70px rgba(20, 30, 60, 0.3) !important;
+}
+html[data-material='liquid'].dark .fl-dialog {
+  background-color: rgba(24, 26, 36, 0.68) !important;
+  background-image: linear-gradient(145deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.01) 50%, rgba(255, 255, 255, 0.06));
+  border-color: rgba(255, 255, 255, 0.24) !important;
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.34), inset 0 -1.5px 0 rgba(255, 255, 255, 0.06), 0 28px 70px rgba(0, 0, 0, 0.55) !important;
+}

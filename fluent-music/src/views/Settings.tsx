@@ -353,8 +353,12 @@ export function SettingsView() {
           <ToggleRow title={tr('dynamicColor')} desc={tr('dynamicColorDesc')} checked={s.dynamicColor} onChange={(v) => update({ dynamicColor: v })} />
           <ToggleRow title={tr('npEffect')} desc={tr('npEffectDesc')} checked={s.npEffect} onChange={(v) => update({ npEffect: v })} />
           <Row title={tr('npViz')} desc={tr('npVizDesc')}>
-            <Segmented value={s.npViz} onChange={(v) => update({ npViz: v })} options={[{ value: 'capsules', label: tr('vizCapsules') }, { value: 'wave', label: tr('vizWave') }, { value: 'ring', label: tr('vizRing') }, { value: 'bars', label: tr('vizBars') }]} />
+            <Select value={s.npViz} onChange={(v) => update({ npViz: v })} label={tr('npViz')} icon="equalizer" minWidth={170} options={[{ value: 'capsules', label: tr('vizCapsules') }, { value: 'wave', label: tr('vizWave') }, { value: 'aurora', label: tr('vizAurora') }, { value: 'bubbles', label: tr('vizBubbles') }, { value: 'dots', label: tr('vizDots') }, { value: 'bars', label: tr('vizBars') }]} />
           </Row>
+          <Row title={tr('npBg')} desc={tr('npBgDesc')}>
+            <Segmented value={s.npBg} onChange={(v) => update({ npBg: v })} options={[{ value: 'glow', label: tr('bgGlow') }, { value: 'blur', label: tr('bgBlur') }, { value: 'cover', label: tr('bgCover') }]} />
+          </Row>
+          <ToggleRow title={tr('npBgMove')} desc={tr('npBgMoveDesc')} checked={s.npBgMove} onChange={(v) => update({ npBgMove: v })} />
           <Row title={tr('npTab')} desc={tr('npTabDesc')}>
             <Segmented value={s.npTab} onChange={(v) => update({ npTab: v })} options={[{ value: 'lyrics', label: tr('tabLyrics'), icon: 'lyrics' }, { value: 'viz', label: tr('tabEffects'), icon: 'equalizer' }, { value: 'queue', label: tr('tabQueue'), icon: 'queue_music' }]} />
           </Row>

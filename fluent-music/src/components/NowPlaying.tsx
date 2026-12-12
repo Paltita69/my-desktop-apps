@@ -11,7 +11,8 @@ import { engine } from '../lib/audio';
 import { fetchLyricsOnline, readLyrics, writeTextFile, type OnlineLyrics } from '../lib/tauri';
 import { activeLine, parseLyrics, type Lyrics } from '../lib/lrc';
 import { playClose, playOpen, prefersReducedMotion, type MorphTargets } from '../lib/morph';
-import type { VizStyle } from '../lib/types';
+import type { NpBg, VizStyle } from '../lib/types';
+import { convertFileSrc } from '@tauri-apps/api/core';
 
 /** Spectrum -> 0..1 level for band i of n (log-ish spread so the bass does not hog the whole width) */
 const band = (spec: Uint8Array, i: number, n: number) => spec[Math.min(spec.length - 1, Math.floor(Math.pow(i / n, 1.35) * spec.length * 0.8))] / 255;
@@ -25,7 +26,9 @@ const toRgb = (v: string): [number, number, number] => {
  * Full-screen visualizer. Four looks, chosen in Settings (and shared by one drawing loop):
  *  - capsules: round glass pills mirrored around a centre line
  *  - wave: two soft glossy curves rising from a baseline
- *  - ring: spokes around a pulsing glass disc
+ *  - aurora: translucent ribbons of light that sway with bass, mids and treble
+ *  - bubbles: glass bubbles that rise faster and bigger the louder it gets
+ *  - dots: a grid of round lights, lit from the bottom like an old equalizer
  *  - bars: classic spectrum bars with peak caps and a reflection
  * Drawn at 30 fps, and not at all while hidden, while the columns are being resized, or once everything has settled at rest.
  */
@@ -50,7 +53,9 @@ export function Visualizer() {
     let settled = false; // paused and fully at rest: the last frame stays on screen and nothing is redrawn
     const mix = (a: number[], b: number[], t: number) => a.map((x, i) => Math.round(x + (b[i] - x) * t));
     const IDLE = 0.03;
-    const sizes: Record<VizStyle, number> = { bars: 56, wave: 48, capsules: 26, ring: 72 };
+    const sizes: Record<VizStyle, number> = { bars: 56, wave: 48, capsules: 26, aurora: 24, bubbles: 12, dots: 30 };
+    type Bub = { x: number; y: number; r: number; vy: number; sw: number; ph: number; life: number };
+    let bubs: Bub[] = [];
 
     /** Smooth curve through the points (quadratic segments through the midpoints) */
     const trace = (xs: number[], ys: number[], move: boolean) => {
@@ -134,45 +139,140 @@ export function Visualizer() {
       }
     };
 
-    const drawRing = (w: number, h: number, n: number) => {
-      const cx = w / 2, cy = h / 2;
-      const R = Math.min(w, h) * 0.5 - 6;
-      const bass = (vals[0] + vals[1] + vals[2] + vals[3]) / 4;
-      const r = R * 0.4 * (1 + bass * 0.14);
-      const col = colA.join(',');
-      // glass disc in the middle
-      const disc = ctx.createRadialGradient(cx - r * 0.3, cy - r * 0.35, r * 0.1, cx, cy, r);
-      disc.addColorStop(0, `rgba(255,255,255,0.28)`);
-      disc.addColorStop(0.55, `rgba(${col},0.22)`);
-      disc.addColorStop(1, `rgba(${col},0.08)`);
-      ctx.fillStyle = disc;
-      ctx.beginPath();
-      ctx.arc(cx, cy, r, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.lineWidth = 1.5;
-      ctx.strokeStyle = 'rgba(255,255,255,0.55)';
-      ctx.stroke();
-      ctx.lineCap = 'round';
-      const lw = Math.max(3, (2 * Math.PI * r * 1.12) / n * 0.5);
-      ctx.lineWidth = lw;
-      const maxL = R - r * 1.18 - lw;
-      const half = n / 2;
-      for (let i = 0; i < n; i++) {
-        // mirrored left and right so the ring is symmetrical
-        const idx = i < half ? i : n - 1 - i;
-        const v = vals[Math.min(M - 1, idx)];
-        const a = (i / n) * Math.PI * 2 - Math.PI / 2;
-        const len = Math.max(0, v * maxL);
-        const r1 = r * 1.18 + lw / 2;
-        const r2 = r1 + len;
-        const cs = Math.cos(a), sn = Math.sin(a);
-        ctx.strokeStyle = `rgba(${mix(colA, colB, idx / half).join(',')},${0.55 + v * 0.4})`;
+    const avg = (a: Float32Array, from: number, to: number) => {
+      let s = 0, c = 0;
+      for (let i = Math.floor(from); i < Math.floor(to); i++) { s += a[i]; c++; }
+      return c ? s / c : 0;
+    };
+
+    /** Aurora: three translucent ribbons that sway with the bass, the mids and the treble, blended like light */
+    const drawAurora = (w: number, h: number, n: number) => {
+      const bands = [avg(vals, 0, n * 0.25), avg(vals, n * 0.25, n * 0.6), avg(vals, n * 0.6, n)];
+      const defs = [
+        { f: 1.1, sp: 0.8, th: 0.3, c: colA, a: 0.5 },
+        { f: 1.7, sp: -1.1, th: 0.22, c: mix(colA, colB, 0.5), a: 0.42 },
+        { f: 2.6, sp: 1.5, th: 0.16, c: colB, a: 0.4 },
+      ];
+      const cy = h * 0.5;
+      const pts = 36;
+      const xs = Array.from({ length: pts }, (_, i) => (i / (pts - 1)) * w);
+      ctx.globalCompositeOperation = 'lighter';
+      for (let k = 0; k < 3; k++) {
+        const d = defs[k];
+        const e = 0.1 + bands[k] * 0.95;
+        const amp = h * 0.3 * e;
+        const top: number[] = [];
+        const bot: number[] = [];
+        for (let i = 0; i < pts; i++) {
+          const u = i / (pts - 1);
+          const env = Math.pow(Math.sin(Math.PI * u), 0.8);
+          const y = cy + (Math.sin(u * Math.PI * 2 * d.f + phase * d.sp) + 0.28 * Math.sin(u * Math.PI * 5 + phase * d.sp * 0.7)) * amp * env;
+          const t = h * d.th * (0.3 + e) * env + 1.5;
+          top.push(y - t);
+          bot.push(y + t);
+        }
+        const col = d.c.join(',');
+        const g = ctx.createLinearGradient(0, 0, w, 0);
+        g.addColorStop(0, `rgba(${col},0)`);
+        g.addColorStop(0.2, `rgba(${col},${d.a})`);
+        g.addColorStop(0.8, `rgba(${col},${d.a})`);
+        g.addColorStop(1, `rgba(${col},0)`);
         ctx.beginPath();
-        ctx.moveTo(cx + cs * r1, cy + sn * r1);
-        ctx.lineTo(cx + cs * r2, cy + sn * r2);
+        trace(xs, top, true);
+        trace([...xs].reverse(), [...bot].reverse(), false);
+        ctx.closePath();
+        ctx.fillStyle = g;
+        ctx.fill();
+        ctx.beginPath();
+        trace(xs, top, true);
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = 'rgba(255,255,255,0.3)';
         ctx.stroke();
       }
-      ctx.lineCap = 'butt';
+      ctx.globalCompositeOperation = 'source-over';
+    };
+
+    /** Bubbles: glass bubbles rise from the bottom; the louder the music the more and the bigger (and the faster) they come */
+    const drawBubbles = (w: number, h: number, n: number, playing: boolean) => {
+      const e = avg(vals, 0, n);
+      const bass = avg(vals, 0, 3);
+      if (playing && bubs.length < 42 && Math.random() < 0.05 + e * 0.9) {
+        const r = 6 + Math.random() * 16 + bass * 26;
+        bubs.push({ x: Math.random() * w, y: h + r, r, vy: 0.7 + Math.random() * 1.3, sw: 8 + Math.random() * 22, ph: Math.random() * 6.28, life: 0 });
+      }
+      for (const b of bubs) { b.y -= b.vy * (1 + e * 2.2) * 1.6; b.life++; }
+      bubs = bubs.filter((b) => b.y > -b.r * 2);
+      const col = colA.join(',');
+      for (const b of bubs) {
+        const x = b.x + Math.sin(b.ph + b.y * 0.012) * b.sw;
+        const a = Math.min(1, b.life / 15) * Math.min(1, (b.y + b.r) / (h * 0.25));
+        const g = ctx.createRadialGradient(x - b.r * 0.3, b.y - b.r * 0.35, b.r * 0.1, x, b.y, b.r);
+        g.addColorStop(0, `rgba(255,255,255,${0.32 * a})`);
+        g.addColorStop(0.6, `rgba(${col},${0.1 * a})`);
+        g.addColorStop(1, `rgba(${col},${0.3 * a})`);
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(x, b.y, b.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = `rgba(255,255,255,${0.5 * a})`;
+        ctx.stroke();
+        ctx.fillStyle = `rgba(255,255,255,${0.55 * a})`;
+        ctx.beginPath();
+        ctx.ellipse(x - b.r * 0.34, b.y - b.r * 0.4, b.r * 0.2, b.r * 0.12, -0.7, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    };
+
+    /** Dots: a grid of round glass lights, lit from the bottom like an old equalizer, with a falling peak dot */
+    const drawDots = (w: number, h: number, n: number) => {
+      const rows = 12;
+      const cw = Math.min(w / n, 44);
+      const x0 = (w - cw * n) / 2;
+      const ch = Math.min((h * 0.86) / rows, cw * 1.05);
+      const y0 = (h - ch * rows) / 2;
+      const rad = Math.min(cw, ch) * 0.36;
+      for (let i = 0; i < n; i++) {
+        if (vals[i] >= peaks[i]) { peaks[i] = vals[i]; fall[i] = 0; }
+        else { fall[i] += 0.0012; peaks[i] = Math.max(vals[i], peaks[i] - fall[i]); }
+      }
+      // the dark (unlit) dots are one path
+      ctx.fillStyle = 'rgba(255,255,255,0.07)';
+      ctx.beginPath();
+      for (let i = 0; i < n; i++) {
+        const lit = Math.round(vals[i] * rows);
+        for (let r = lit; r < rows; r++) {
+          const cx = x0 + (i + 0.5) * cw, cy = y0 + (rows - r - 0.5) * ch;
+          ctx.moveTo(cx + rad, cy);
+          ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+        }
+      }
+      ctx.fill();
+      for (let i = 0; i < n; i++) {
+        const lit = Math.round(vals[i] * rows);
+        const col = mix(colA, colB, i / (n - 1)).join(',');
+        const cx = x0 + (i + 0.5) * cw;
+        if (lit > 0) {
+          ctx.fillStyle = `rgba(${col},0.88)`;
+          ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          for (let r = 0; r < lit; r++) {
+            const cy = y0 + (rows - r - 0.5) * ch;
+            ctx.moveTo(cx + rad, cy);
+            ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+          }
+          ctx.fill();
+          ctx.stroke();
+        }
+        const pr = Math.min(rows - 1, Math.round(peaks[i] * rows));
+        if (pr > lit) {
+          ctx.fillStyle = 'rgba(255,255,255,0.85)';
+          ctx.beginPath();
+          ctx.arc(cx, y0 + (rows - pr - 0.5) * ch, rad * 0.8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
     };
 
     const drawWave = (w: number, h: number, n: number) => {
@@ -251,7 +351,7 @@ export function Visualizer() {
       const cw = Math.round(w * dpr), ch = Math.round(h * dpr);
       if (c.width !== cw || c.height !== ch) { c.width = cw; c.height = ch; settled = false; }
       const want = useStore.getState().settings.npViz;
-      if (want !== style) { style = want; settled = false; }
+      if (want !== style) { style = want; settled = false; bubs = []; }
       if (now - colAt > 400) {
         const st = getComputedStyle(document.documentElement);
         const a = toRgb(st.getPropertyValue('--fl-primary'));
@@ -277,14 +377,56 @@ export function Visualizer() {
       if (rest) for (let i = 0; i < n; i++) if (Math.abs(vals[i] - IDLE) > 0.004 || Math.abs(slow[i] - IDLE) > 0.004) { rest = false; break; }
       if (style === 'bars') drawBars(w, h, n);
       else if (style === 'capsules') drawCapsules(w, h, n);
-      else if (style === 'ring') drawRing(w, h, n);
+      else if (style === 'aurora') drawAurora(w, h, n);
+      else if (style === 'bubbles') drawBubbles(w, h, n, playing);
+      else if (style === 'dots') drawDots(w, h, n);
       else drawWave(w, h, n);
+      if (style === 'bubbles' && bubs.length > 0) rest = false; // let the last bubbles float away
       settled = rest;
     };
     raf = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(raf);
   }, []);
   return <canvas ref={ref} className="w-full h-full" />;
+}
+
+/**
+ * The cover as the background of the full-screen player.
+ *  - blur: the cover is drawn once into a tiny canvas (with a small blur) and stretched by the browser, which gives a soft, smooth
+ *    picture that costs nothing to repaint (no full-screen blur filter)
+ *  - cover: the cover as it is, under a dim layer in the colour of the surface (so it gets darker in dark themes)
+ * With `move` the picture drifts very slowly (a transform animation, so it runs on the GPU; paused while nothing plays).
+ */
+function NpBackdrop({ cover, mode, move }: { cover?: string; mode: Exclude<NpBg, 'glow'>; move: boolean }) {
+  const cv = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    if (mode !== 'blur' || !cover) return;
+    let off = false;
+    const img = new Image();
+    img.onload = () => {
+      const c = cv.current;
+      const g = c?.getContext('2d');
+      if (off || !c || !g) return;
+      const S = c.width;
+      const side = Math.min(img.naturalWidth, img.naturalHeight);
+      g.clearRect(0, 0, S, S);
+      g.filter = 'blur(3px)';
+      g.drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, -4, -4, S + 8, S + 8);
+    };
+    img.src = convertFileSrc(cover);
+    return () => { off = true; };
+  }, [cover, mode]);
+  if (!cover) return null;
+  return (
+    <div className={`np-bg ${move ? 'np-bg-move' : ''}`} aria-hidden>
+      <div className="np-bg-pan">
+        {mode === 'blur'
+          ? <canvas key={cover} ref={cv} width={64} height={64} className="np-bg-img" />
+          : <img key={cover} src={convertFileSrc(cover)} alt="" draggable={false} className="np-bg-img" />}
+      </div>
+      <div className="np-bg-dim" />
+    </div>
+  );
 }
 
 /** − / + 0.1 s correction for the timing of the lyrics (saved per song) */
@@ -489,6 +631,8 @@ export function NowPlaying({ open = true, onClosed }: { open?: boolean; onClosed
   const [tab, setTab] = useState<'lyrics' | 'viz' | 'queue'>(() => useStore.getState().settings.npTab);
   const playing = useStore((s) => s.isPlaying);
   const fx = useStore((s) => s.settings.npEffect);
+  const bg = useStore((s) => s.settings.npBg);
+  const bgMove = useStore((s) => s.settings.npBgMove);
   const split = useStore((s) => s.settings.npSplit);
   const gridRef = useRef<HTMLDivElement>(null);
   const clampSplit = (v: number) => Math.min(70, Math.max(30, Math.round(v * 10) / 10));
@@ -540,8 +684,9 @@ export function NowPlaying({ open = true, onClosed }: { open?: boolean; onClosed
   const st = useStore.getState();
   if (!t) return null;
   return (
-    <div ref={rootRef} className={`np-root fixed inset-0 z-40 bg-surface overflow-clip flex flex-col ${playing ? 'np-playing' : ''}`} style={{ pointerEvents: open ? undefined : 'none' }}>
+    <div ref={rootRef} data-np-bg={bg} className={`np-root fixed inset-0 z-40 bg-surface overflow-clip flex flex-col ${playing ? 'np-playing' : ''}`} style={{ pointerEvents: open ? undefined : 'none' }}>
       {/* opaque base + a soft glow in the accent (which follows the cover): no full-screen blur to repaint */}
+      {bg !== 'glow' && <NpBackdrop cover={t.cover} mode={bg} move={bgMove} />}
       <div className="absolute inset-0 pointer-events-none np-glow" />
       {fx && <div className="np-fx" aria-hidden><i /><i /><i /></div>}
       <div data-np data-tauri-drag-region className="relative h-12 shrink-0 flex items-center justify-between pl-2">

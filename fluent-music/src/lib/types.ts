@@ -53,7 +53,8 @@ export interface Artist {
 }
 
 export type ViewMode = 'list' | 'grid';
-export type VizStyle = 'bars' | 'wave' | 'capsules' | 'ring';
+export type VizStyle = 'bars' | 'wave' | 'capsules' | 'aurora' | 'bubbles' | 'dots';
+export type NpBg = 'glow' | 'blur' | 'cover';
 export type NpTab = 'lyrics' | 'viz' | 'queue';
 export type Lang = 'auto' | 'en' | 'vi' | 'es';
 export type RepeatMode = 'off' | 'all' | 'one';
@@ -79,6 +80,9 @@ export interface Settings {
   npSplit: number;
   /** Now Playing: look of the visualizer and the tab shown first */
   npViz: VizStyle;
+  /** Now Playing: what is drawn behind everything, and whether the cover background drifts slowly */
+  npBg: NpBg;
+  npBgMove: boolean;
   npTab: NpTab;
   volume: number;
   muted: boolean;
@@ -124,6 +128,8 @@ export const defaultSettings: Settings = {
   npEffect: true,
   npSplit: 58,
   npViz: 'capsules',
+  npBg: 'glow',
+  npBgMove: true,
   npTab: 'lyrics',
   volume: 0.8,
   muted: false,

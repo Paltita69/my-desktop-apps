@@ -27,7 +27,7 @@ import { engine } from './lib/audio';
 import { applyBackdropAttr, applyTextSize, applyTheme, isDarkMode, setForceDark, setNativeAccent, systemAccentHex, tweenTheme } from './lib/theme';
 import { runThemeTransition } from './lib/themeTransition';
 import { seedFromCover } from './lib/cover';
-import { launchArgs, setBackdrop, setCloseToTray, systemAccent } from './lib/tauri';
+import { appReady, launchArgs, setBackdrop, setCloseToTray, systemAccent } from './lib/tauri';
 import { enterMini, exitMini, win } from './lib/window';
 import { comboFromEvent, matchAction } from './lib/keymap';
 
@@ -62,6 +62,15 @@ export default function App() {
   const ready = useStore((s) => s.ready);
   // Start-up: the window opens on the logo alone. Once the library is loaded the real interface is drawn behind it (invisible),
   // fonts and the pictures on screen are given a moment to load, and only then the logo fades into a finished interface.
+  const revealed = useRef<Promise<void>>(Promise.resolve());
+  useEffect(() => {
+    // the logo has to be really painted before the window is shown, otherwise the window opens empty
+    revealed.current = (async () => {
+      try { await document.querySelector<HTMLImageElement>('.splash-screen img')?.decode(); } catch { /* shown anyway */ }
+      await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
+      await appReady();
+    })();
+  }, []);
   const [shown, setShown] = useState(false);
   const [splashGone, setSplashGone] = useState(false);
   useEffect(() => {
@@ -73,6 +82,8 @@ export default function App() {
       return r.width > 0 && r.bottom > 0 && r.top < window.innerHeight && r.right > 0 && r.left < window.innerWidth;
     };
     void (async () => {
+      // the logo stays at least this long once the window is really on screen, so it can be seen even when loading is instant
+      const minShow = revealed.current.then(() => wait(650));
       await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
       await Promise.race([document.fonts?.ready ?? Promise.resolve(), wait(600)]);
       const t0 = performance.now();
@@ -81,6 +92,7 @@ export default function App() {
         calm = Array.from(document.images).filter(inView).every((i) => i.complete) ? calm + 1 : 0;
         await wait(50);
       }
+      await minShow;
       if (off) return;
       setShown(true);
       await wait(420);
@@ -350,8 +362,8 @@ export default function App() {
   }, []);
 
   const splash = splashGone ? null : (
-    <div key="splash" className={`absolute inset-0 z-[100] flex items-center justify-center pointer-events-none transition-opacity duration-[400ms] ease-out ${shown ? 'opacity-0' : 'opacity-100'}`}>
-      <Logo size={96} />
+    <div key="splash" className={`splash-screen absolute inset-0 z-[100] flex items-center justify-center pointer-events-none transition-opacity duration-[400ms] ease-out ${shown ? 'opacity-0' : 'opacity-100'}`}>
+      <div className="relative"><span className="splash-ring" /><Logo size={80} /></div>
     </div>
   );
 
