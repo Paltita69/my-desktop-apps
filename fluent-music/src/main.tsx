@@ -31,6 +31,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
 
 // The window is created hidden; reveal it once the first frame has been painted (no white screen).
 // A fatal error before that point still reveals it so the error is visible.
-requestAnimationFrame(() => requestAnimationFrame(() => void appReady()));
+// the window is revealed by App once the library is ready (no splash screen); this is only a safety net for a slow start
+window.setTimeout(() => void appReady(), 2500);
 window.addEventListener('error', () => void appReady());
 window.addEventListener('unhandledrejection', () => void appReady());

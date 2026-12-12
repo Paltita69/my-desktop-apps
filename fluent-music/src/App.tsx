@@ -11,7 +11,7 @@ import { NavDrawer } from './components/NavDrawer';
 import { PlayerBar } from './components/PlayerBar';
 import { QueuePanel } from './components/QueuePanel';
 import { MiniPlayer } from './components/MiniPlayer';
-import { ContextMenu, Icon, Logo, Snackbar } from './components/ui';
+import { ContextMenu, Icon, Snackbar } from './components/ui';
 import { GlobalTooltip } from './components/Tooltip';
 import { AlbumView, AlbumsView, ArtistView, ArtistsView, HomeView, LikedView, PlaylistView, PlaylistsView, RecentView, SearchView, SmartView, SongsView } from './views/Library';
 
@@ -27,7 +27,7 @@ import { engine } from './lib/audio';
 import { applyBackdropAttr, applyTextSize, applyTheme, isDarkMode, setForceDark, setNativeAccent, systemAccentHex, tweenTheme } from './lib/theme';
 import { runThemeTransition } from './lib/themeTransition';
 import { seedFromCover } from './lib/cover';
-import { launchArgs, setBackdrop, setCloseToTray, systemAccent } from './lib/tauri';
+import { appReady, launchArgs, setBackdrop, setCloseToTray, systemAccent } from './lib/tauri';
 import { enterMini, exitMini, win } from './lib/window';
 import { comboFromEvent, matchAction } from './lib/keymap';
 
@@ -60,6 +60,14 @@ export default function App() {
   const themeApplied = useRef(false);
   const lastKey = useRef('');
   const ready = useStore((s) => s.ready);
+  // reveal the window right after the first real frame (the backend keeps it hidden until then), and play the entrance only once
+  const [entering, setEntering] = useState(true);
+  useEffect(() => {
+    if (!ready) return;
+    requestAnimationFrame(() => requestAnimationFrame(() => void appReady()));
+    const id = window.setTimeout(() => setEntering(false), 700);
+    return () => window.clearTimeout(id);
+  }, [ready]);
   const settings = useStore((s) => s.settings);
   const showQueue = useStore((s) => s.showQueue);
   const showNow = useStore((s) => s.showNowPlaying);
@@ -321,14 +329,12 @@ export default function App() {
     return () => window.removeEventListener('contextmenu', h);
   }, []);
 
-  if (!ready) {
-    return <div className="h-full flex flex-col items-center justify-center gap-4"><div className="relative"><span className="splash-ring" /><Logo size={72} /></div><LoadingIndicator size={40} /><div className="text-body-md text-on-surface-variant">{tr('loading')}</div></div>;
-  }
+  if (!ready) return <div className="h-full" />;
 
   if (mini) return (<div key={lang} className="h-full"><MiniPlayer /><ContextMenu /><Snackbar /><GlobalTooltip /></div>);
 
   return (
-    <div key={lang} className="h-full flex flex-col text-on-surface relative isolate">
+    <div key={lang} className={`h-full flex flex-col text-on-surface relative isolate ${entering ? 'app-enter' : ''}`}>
       <div className="material-bg" aria-hidden />
       <div className="ambient" aria-hidden />
       <TitleBar />

@@ -172,7 +172,8 @@ html[data-material='liquid'] .app-body { padding: 0 10px; gap: 10px; }
 html[data-material='liquid'] .win-layer,
 html[data-material='liquid'] .app-nav,
 html[data-material='liquid'] .win-bar,
-html[data-material='liquid'] .np-panel {
+html[data-material='liquid'] .np-panel,
+html[data-material='liquid'] .np-ctrl {
   position: relative; isolation: isolate;
   border: 1px solid rgba(255, 255, 255, 0.5);
   border-radius: 22px;
@@ -186,7 +187,8 @@ html[data-material='liquid'] .np-panel {
 html[data-material='liquid'].dark .win-layer,
 html[data-material='liquid'].dark .app-nav,
 html[data-material='liquid'].dark .win-bar,
-html[data-material='liquid'].dark .np-panel {
+html[data-material='liquid'].dark .np-panel,
+html[data-material='liquid'].dark .np-ctrl {
   border-color: rgba(255, 255, 255, 0.2);
   background-image: linear-gradient(145deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.01) 46%, rgba(255, 255, 255, 0.05));
   box-shadow:
@@ -198,12 +200,14 @@ html[data-material='liquid'].dark .np-panel {
 html[data-material='liquid'] .app-nav { background-color: var(--fl-layer); padding-top: 8px; }
 html[data-material='liquid'] .win-bar { margin: 10px; border-radius: 28px; }
 html[data-material='liquid'] .win-layer::before,
-html[data-material='liquid'] .np-panel::before {
+html[data-material='liquid'] .np-panel::before,
+html[data-material='liquid'] .np-ctrl::before {
   content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit;
   background: radial-gradient(120% 38% at 12% -4%, rgba(255, 255, 255, 0.34), transparent 60%);
 }
 html[data-material='liquid'].dark .win-layer::before,
-html[data-material='liquid'].dark .np-panel::before { background: radial-gradient(120% 38% at 12% -4%, rgba(255, 255, 255, 0.12), transparent 60%); }
+html[data-material='liquid'].dark .np-panel::before,
+html[data-material='liquid'].dark .np-ctrl::before { background: radial-gradient(120% 38% at 12% -4%, rgba(255, 255, 255, 0.12), transparent 60%); }
 html[data-material='liquid'] .fl-btn, html[data-material='liquid'] .fl-ibtn { border-radius: 999px; }
 html[data-material='liquid'] .fl-ibtn-sm, html[data-material='liquid'] .fl-ibtn-md { border-radius: 14px; }
 html[data-material='liquid'] .win-layer { border-right-width: 1px; border-bottom-width: 1px; }
@@ -223,8 +227,9 @@ html[data-material='liquid'] .np-root .np-glow::after {
     radial-gradient(520px 380px at 84% 52%, rgb(var(--fl-ambient) / 0.34), transparent 70%);
   filter: hue-rotate(58deg) saturate(1.4);
 }
-html[data-material='liquid'] .np-panel { background-color: var(--fl-layer) !important; border-radius: 28px !important; box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.75), inset 0 -1.5px 0 rgba(255, 255, 255, 0.18), inset 0 0 28px rgba(255, 255, 255, 0.1), 0 14px 34px rgba(20, 30, 60, 0.16) !important; }
-html[data-material='liquid'].dark .np-panel { box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.32), inset 0 -1.5px 0 rgba(255, 255, 255, 0.06), inset 0 0 28px rgba(255, 255, 255, 0.04), 0 14px 34px rgba(0, 0, 0, 0.36) !important; }
+html[data-material='liquid'] .np-panel, html[data-material='liquid'] .np-ctrl { background-color: var(--fl-layer) !important; border-radius: 28px !important; box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.75), inset 0 -1.5px 0 rgba(255, 255, 255, 0.18), inset 0 0 28px rgba(255, 255, 255, 0.1), 0 14px 34px rgba(20, 30, 60, 0.16) !important; }
+html[data-material='liquid'].dark .np-panel, html[data-material='liquid'].dark .np-ctrl { box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.32), inset 0 -1.5px 0 rgba(255, 255, 255, 0.06), inset 0 0 28px rgba(255, 255, 255, 0.04), 0 14px 34px rgba(0, 0, 0, 0.36) !important; }
+html[data-material='liquid'] .np-ctrl { padding: 16px 22px 12px; }
 html[data-material='liquid'] .np-cover { outline: 1px solid rgba(255, 255, 255, 0.55); outline-offset: -1px; box-shadow: 0 18px 44px rgba(20, 30, 60, 0.28); }
 html[data-material='liquid'].dark .np-cover { outline-color: rgba(255, 255, 255, 0.25); box-shadow: 0 18px 44px rgba(0, 0, 0, 0.5); }
 
@@ -611,3 +616,15 @@ html[data-ambient='on'][data-material='mica']:not(.dark), html[data-ambient='on'
 @keyframes np-drift { from { transform: translate3d(0, 0, 0) scale(1); } to { transform: translate3d(9vw, 7vh, 0) scale(1.2); } }
 @media (prefers-reduced-motion: reduce) { .np-fx i { animation: none; } }
 .np-cover-fx { box-shadow: 0 28px 90px -12px rgb(var(--fl-ambient) / 0.55), 0 10px 30px rgba(0, 0, 0, 0.25); }
+
+/* app entrance: the window content rises and fades in once (animation only, so no transform is left behind) */
+.app-enter { animation: app-enter 460ms var(--ease-decel) backwards; }
+@keyframes app-enter { from { opacity: 0; transform: translateY(22px) scale(0.985); } }
+@media (prefers-reduced-motion: reduce) { .app-enter { animation: none; } }
+
+/* Now Playing: two resizable columns with a drag handle between them */
+.np-grid { display: grid; grid-template-columns: 1fr; }
+@media (min-width: 768px) { .np-grid { grid-template-columns: minmax(320px, var(--np-l, 58fr)) 40px minmax(280px, var(--np-r, 42fr)); } }
+.np-handle { touch-action: none; }
+.np-handle i { display: block; width: 4px; height: 56px; border-radius: 999px; background: rgb(var(--fl-on-surface) / 0.18); transition: height var(--dur-normal) var(--ease-decel), background-color var(--dur-fast) linear; }
+.np-handle:hover i, .np-handle:focus-visible i, .np-handle.on i { height: 96px; background: rgb(var(--fl-primary) / 0.7); }

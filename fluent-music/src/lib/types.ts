@@ -73,6 +73,8 @@ export interface Settings {
   dynamicColor: boolean;
   /** Now Playing: slow moving colour glow behind the cover */
   npEffect: boolean;
+  /** Now Playing: width of the cover column in percent (the lyrics panel gets the rest) */
+  npSplit: number;
   volume: number;
   muted: boolean;
   playbackRate: number;
@@ -115,6 +117,7 @@ export const defaultSettings: Settings = {
   textSize: 'medium',
   dynamicColor: false,
   npEffect: true,
+  npSplit: 58,
   volume: 0.8,
   muted: false,
   playbackRate: 1,
