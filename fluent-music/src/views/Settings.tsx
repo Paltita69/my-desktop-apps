@@ -78,9 +78,11 @@ const isLight = (hex: string) => {
   return 0.299 * r + 0.587 * g + 0.114 * b > 160;
 };
 
+const accentName = (c: { en: string; vi: string; es: string }) => { const l = getActiveLang(); return l === 'vi' ? c.vi : l === 'es' ? c.es : c.en; };
+
 const colorName = (hex: string) => {
   const c = ACCENT_COLORS.find((m) => m.hex.toLowerCase() === hex.toLowerCase());
-  return c ? (getActiveLang() === 'vi' ? c.vi : c.en) : tr('customColor');
+  return c ? accentName(c) : tr('customColor');
 };
 
 function Stat({ value, label, icon }: { value: string | number; label: string; icon: string }) {
@@ -268,7 +270,6 @@ export function SettingsView() {
   const isSystem = s.seedColor === SYSTEM_ACCENT;
   const seed = isSystem ? SYSTEM_ACCENT : s.seedColor.toUpperCase();
   const isCustom = !isSystem && !ACCENT_COLORS.some((c) => c.hex.toLowerCase() === seed.toLowerCase());
-  const vi = getActiveLang() === 'vi';
 
   return (
     <div className="h-full flex flex-col">
@@ -285,7 +286,7 @@ export function SettingsView() {
         {/* General */}
         {tab === 'general' && <Section id="general" title={tr('generalSection')} icon="settings">
           <Row title={tr('language')} desc={tr('languageDesc')}>
-            <Segmented value={s.language} onChange={(v) => update({ language: v })} options={[{ value: 'auto', label: tr('langAuto') }, { value: 'en', label: 'English' }, { value: 'vi', label: 'Tiếng Việt' }]} />
+            <Segmented value={s.language} onChange={(v) => update({ language: v })} options={[{ value: 'auto', label: tr('langAuto') }, { value: 'en', label: 'English' }, { value: 'vi', label: 'Tiếng Việt' }, { value: 'es', label: 'Español' }]} />
           </Row>
           <Row title={tr('startMode')} desc={tr('startModeDesc')}>
             <Segmented value={s.startMode} onChange={(v) => update({ startMode: v })} options={[{ value: 'remember', label: tr('startModeRemember'), icon: 'straighten' }, { value: 'maximized', label: tr('startModeMaximized'), icon: 'fit_screen' }]} />
@@ -323,7 +324,7 @@ export function SettingsView() {
             <div className="grid grid-cols-8 gap-2.5">
               {ACCENT_COLORS.map((c) => {
                 const on = !isSystem && c.hex.toLowerCase() === seed.toLowerCase();
-                const name = vi ? c.vi : c.en;
+                const name = accentName(c);
                 return (
                   <button
                     key={c.hex} type="button" title={name} aria-label={name} aria-pressed={on}
@@ -350,6 +351,7 @@ export function SettingsView() {
           </Row>
           <BackdropRow />
           <ToggleRow title={tr('dynamicColor')} desc={tr('dynamicColorDesc')} checked={s.dynamicColor} onChange={(v) => update({ dynamicColor: v })} />
+          <ToggleRow title={tr('npEffect')} desc={tr('npEffectDesc')} checked={s.npEffect} onChange={(v) => update({ npEffect: v })} />
         </Section>}
 
         {/* Playback */}

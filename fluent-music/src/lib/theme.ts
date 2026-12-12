@@ -15,22 +15,22 @@ export const FALLBACK_ACCENT = '#0078D4';
 export const DEFAULT_SEED = SYSTEM_ACCENT;
 
 /** Accent colours offered in Settings: 15 + the custom picker = two even rows of 8 */
-export const ACCENT_COLORS: { hex: string; en: string; vi: string }[] = [
-  { hex: '#FFB900', en: 'Gold', vi: 'Vàng kim' },
-  { hex: '#F7630C', en: 'Orange', vi: 'Cam' },
-  { hex: '#DA3B01', en: 'Rust', vi: 'Gỉ sắt' },
-  { hex: '#E81123', en: 'Red', vi: 'Đỏ' },
-  { hex: '#EA005E', en: 'Rose', vi: 'Hồng đào' },
-  { hex: '#C239B3', en: 'Orchid', vi: 'Phong lan' },
-  { hex: '#881798', en: 'Purple', vi: 'Tím' },
-  { hex: '#744DA9', en: 'Violet', vi: 'Tím violet' },
-  { hex: '#0078D4', en: 'Blue', vi: 'Xanh dương' },
-  { hex: '#0063B1', en: 'Deep blue', vi: 'Xanh đậm' },
-  { hex: '#00B7C3', en: 'Cyan', vi: 'Xanh lơ' },
-  { hex: '#038387', en: 'Teal', vi: 'Xanh ngọc' },
-  { hex: '#00B294', en: 'Mint', vi: 'Bạc hà' },
-  { hex: '#10893E', en: 'Green', vi: 'Xanh lá' },
-  { hex: '#5D5A58', en: 'Graphite', vi: 'Than chì' },
+export const ACCENT_COLORS: { hex: string; en: string; vi: string; es: string }[] = [
+  { hex: '#FFB900', en: 'Gold', vi: 'Vàng kim', es: 'Oro' },
+  { hex: '#F7630C', en: 'Orange', vi: 'Cam', es: 'Naranja' },
+  { hex: '#DA3B01', en: 'Rust', vi: 'Gỉ sắt', es: 'Óxido' },
+  { hex: '#E81123', en: 'Red', vi: 'Đỏ', es: 'Rojo' },
+  { hex: '#EA005E', en: 'Rose', vi: 'Hồng đào', es: 'Rosa' },
+  { hex: '#C239B3', en: 'Orchid', vi: 'Phong lan', es: 'Orquídea' },
+  { hex: '#881798', en: 'Purple', vi: 'Tím', es: 'Morado' },
+  { hex: '#744DA9', en: 'Violet', vi: 'Tím violet', es: 'Violeta' },
+  { hex: '#0078D4', en: 'Blue', vi: 'Xanh dương', es: 'Azul' },
+  { hex: '#0063B1', en: 'Deep blue', vi: 'Xanh đậm', es: 'Azul intenso' },
+  { hex: '#00B7C3', en: 'Cyan', vi: 'Xanh lơ', es: 'Cian' },
+  { hex: '#038387', en: 'Teal', vi: 'Xanh ngọc', es: 'Verde azulado' },
+  { hex: '#00B294', en: 'Mint', vi: 'Bạc hà', es: 'Menta' },
+  { hex: '#10893E', en: 'Green', vi: 'Xanh lá', es: 'Verde' },
+  { hex: '#5D5A58', en: 'Graphite', vi: 'Than chì', es: 'Grafito' },
 ];
 
 /* ───────────── colour helpers ───────────── */

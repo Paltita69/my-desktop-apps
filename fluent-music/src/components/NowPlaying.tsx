@@ -320,21 +320,23 @@ export function NowPlaying({ open = true, onClosed }: { open?: boolean; onClosed
   const liked = useStore((s) => (t ? !!s.liked[t.id] : false));
   const [tab, setTab] = useState<'lyrics' | 'viz' | 'queue'>('lyrics');
   const playing = useStore((s) => s.isPlaying);
+  const fx = useStore((s) => s.settings.npEffect);
   const st = useStore.getState();
   if (!t) return null;
   return (
-    <div ref={rootRef} className="np-root fixed inset-0 z-40 bg-surface overflow-clip flex flex-col" style={{ pointerEvents: open ? undefined : 'none' }}>
+    <div ref={rootRef} className={`np-root fixed inset-0 z-40 bg-surface overflow-clip flex flex-col ${playing ? 'np-playing' : ''}`} style={{ pointerEvents: open ? undefined : 'none' }}>
       {/* opaque base + a soft glow in the accent (which follows the cover): no full-screen blur to repaint */}
       <div className="absolute inset-0 pointer-events-none np-glow" />
+      {fx && <div className="np-fx" aria-hidden><i /><i /><i /></div>}
       <div data-np data-tauri-drag-region className="relative h-12 shrink-0 flex items-center justify-between pl-2">
         <IconButton icon="expand_more" title={`${tr('collapse')} (Esc)`} onClick={() => st.set({ showNowPlaying: false })} />
         <div className="text-title-sm text-on-surface-variant pointer-events-none">{tr('nowPlaying')}</div>
         <WindowControls />
       </div>
-      <div className="relative flex-1 min-h-0 grid grid-cols-1 md:grid-cols-[minmax(340px,5fr)_6fr] gap-8 px-10 pb-8">
+      <div className="relative flex-1 min-h-0 grid grid-cols-1 md:grid-cols-[minmax(420px,7fr)_5fr] gap-10 px-12 pb-8">
         <div className="flex flex-col items-center justify-center min-h-0 gap-5">
-          <div ref={coverRef} className="w-[min(46vh,100%)] aspect-square max-w-[440px]"><Cover key={t.id} track={t} eager className={`np-cover cover-in w-full h-full rounded-2xl shadow-2xl transition-transform duration-slower ease-decel ${playing ? '' : 'scale-95'}`} iconSize={96} /></div>
-          <div data-np className="w-full max-w-[440px]">
+          <div ref={coverRef} className="w-[clamp(280px,calc(100vh-320px),720px)] max-w-full aspect-square"><Cover key={t.id} track={t} eager className={`np-cover ${fx ? 'np-cover-fx' : ''} cover-in w-full h-full rounded-2xl shadow-2xl transition-transform duration-slower ease-decel ${playing ? '' : 'scale-95'}`} iconSize={96} /></div>
+          <div data-np className="w-[clamp(280px,calc(100vh-320px),720px)] max-w-full">
             <div className="flex items-center gap-2">
               <div className="min-w-0 flex-1">
                 <div className="truncate text-headline-sm">{t.title}</div>

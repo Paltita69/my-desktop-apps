@@ -53,7 +53,7 @@ export interface Artist {
 }
 
 export type ViewMode = 'list' | 'grid';
-export type Lang = 'auto' | 'en' | 'vi';
+export type Lang = 'auto' | 'en' | 'vi' | 'es';
 export type RepeatMode = 'off' | 'all' | 'one';
 export type ThemeMode = 'system' | 'light' | 'dark';
 /** Windows 11 system backdrop material behind the window */
@@ -71,6 +71,8 @@ export interface Settings {
   backdrop: BackdropKind;
   textSize: TextSize;
   dynamicColor: boolean;
+  /** Now Playing: slow moving colour glow behind the cover */
+  npEffect: boolean;
   volume: number;
   muted: boolean;
   playbackRate: number;
@@ -112,6 +114,7 @@ export const defaultSettings: Settings = {
   backdrop: 'mica',
   textSize: 'medium',
   dynamicColor: false,
+  npEffect: true,
   volume: 0.8,
   muted: false,
   playbackRate: 1,

@@ -1,6 +1,6 @@
 import { ScrollPage } from '../components/ScrollPage';
 import { useMemo, useState } from 'react';
-import { getActiveLang, tr } from '../lib/i18n';
+import { localeTag, tr } from '../lib/i18n';
 import { Button, Chip, Icon, IconButton, Segmented } from '../components/ui';
 import { Collection, PageHeader } from '../components/Collection';
 import { Cover } from '../components/Cover';
@@ -64,7 +64,7 @@ export function StatsView() {
   const [range, setRange] = useState<StatsRange>('week');
   const [exporting, setExporting] = useState(false);
   const stats = useMemo(() => computeStats(listens, byId, range), [listens, byId, range]);
-  const lang = getActiveLang() === 'vi' ? 'vi-VN' : 'en-US';
+  const lang = localeTag();
   const maxTrack = stats.tracks[0]?.n ?? 1;
   const maxArtist = stats.artists[0]?.n ?? 1;
   const maxAlbum = stats.albums[0]?.n ?? 1;
@@ -256,7 +256,7 @@ export function DuplicatesView() {
   const mergeDuplicates = useStore((s) => s.mergeDuplicates);
   const openDialog = useStore((s) => s.openDialog);
   const showToast = useStore((s) => s.showToast);
-  const groups = useMemo(() => findDuplicateGroups(all, [tr('unknownArtist', undefined, 'en'), tr('unknownArtist', undefined, 'vi')]), [all]);
+  const groups = useMemo(() => findDuplicateGroups(all, [tr('unknownArtist', undefined, 'en'), tr('unknownArtist', undefined, 'vi'), tr('unknownArtist', undefined, 'es')]), [all]);
   const extras = groups.reduce((a, g) => a + g.length - 1, 0);
 
   const keepBest = () =>

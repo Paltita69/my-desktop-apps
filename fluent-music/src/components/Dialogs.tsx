@@ -84,7 +84,7 @@ function EditTagsDialog({ id, onClose }: { id: string; onClose: () => void }) {
   const t = useStore((s) => s.byId[id]);
   const editTags = useStore((s) => s.editTags);
   // the library shows a localized "Unknown ..." placeholder for empty tags: edit them as empty
-  const clean = (v: string, key: 'unknownArtist' | 'unknownAlbum') => (v === tr(key, undefined, 'en') || v === tr(key, undefined, 'vi') ? '' : v);
+  const clean = (v: string, key: 'unknownArtist' | 'unknownAlbum') => (v === tr(key, undefined, 'en') || v === tr(key, undefined, 'vi') || v === tr(key, undefined, 'es') ? '' : v);
   const [f, setF] = useState(() => ({
     title: t?.title ?? '', artist: clean(t?.artist ?? '', 'unknownArtist'), album: clean(t?.album ?? '', 'unknownAlbum'),
     albumArtist: t?.albumArtist ?? '', genre: t?.genre ?? '', year: t?.year ? String(t.year) : '', trackNo: t?.trackNo ? String(t.trackNo) : '',

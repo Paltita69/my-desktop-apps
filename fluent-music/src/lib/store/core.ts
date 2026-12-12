@@ -78,7 +78,7 @@ export function createCore(set: SetFn, get: GetFn, subscribe: SubscribeFn) {
   const listen = { id: '', acc: 0, last: -1, counted: false, start: 0 };
 
   const listenMeta = (t: Track, at?: number): api.ListenMeta => ({ title: t.title, artist: t.artist, album: t.album, duration: t.duration, listened_at: at });
-  const unknownArtist = () => [tr('unknownArtist', undefined, 'en'), tr('unknownArtist', undefined, 'vi')];
+  const unknownArtist = () => [tr('unknownArtist', undefined, 'en'), tr('unknownArtist', undefined, 'vi'), tr('unknownArtist', undefined, 'es')];
 
   /** Call when a song starts (or restarts, e.g. repeat one) */
   const beginListen = (id: string) => {

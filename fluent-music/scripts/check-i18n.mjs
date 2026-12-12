@@ -21,16 +21,22 @@ function entries(text) {
 
 const en = entries(block('const en = {'));
 const vi = entries(block('const vi: Record<Key, string> = {'));
+const es = entries(block('const es: Record<Key, string> = {'));
 const holders = (s) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join(',');
 let problems = 0;
 const bad = (msg) => { problems += 1; console.error(`✗ ${msg}`); };
 
 for (const k of en.keys()) if (!vi.has(k)) bad(`"${k}" is missing in Vietnamese`);
+for (const k of en.keys()) if (!es.has(k)) bad(`"${k}" is missing in Spanish`);
+for (const k of es.keys()) if (!en.has(k)) bad(`"${k}" exists only in Spanish`);
 for (const k of vi.keys()) if (!en.has(k)) bad(`"${k}" exists only in Vietnamese`);
 for (const [k, v] of en) {
   if (!v.trim()) bad(`"${k}" is empty in English`);
   const t = vi.get(k);
   if (t !== undefined && !t.trim()) bad(`"${k}" is empty in Vietnamese`);
+  const e = es.get(k);
+  if (e !== undefined && !e.trim()) bad(`"${k}" is empty in Spanish`);
+  if (e !== undefined && holders(v) !== holders(e)) bad(`"${k}": placeholders differ (en {${holders(v)}} / es {${holders(e)}})`);
   if (t !== undefined && holders(v) !== holders(t)) bad(`"${k}": placeholders differ (en {${holders(v)}} / vi {${holders(t)}})`);
 }
 
@@ -47,7 +53,7 @@ const all = files.join('\n');
 const unused = [...en.keys()].filter((k) => !all.includes(`'${k}'`) && !all.includes(`"${k}"`) && !all.includes(`\`${k}\``));
 if (unused.length) console.log(`ℹ ${unused.length} keys are not referenced literally (may be built dynamically): ${unused.slice(0, 12).join(', ')}${unused.length > 12 ? ', …' : ''}`);
 
-console.log(`${en.size} English / ${vi.size} Vietnamese texts checked.`);
+console.log(`${en.size} English / ${vi.size} Vietnamese / ${es.size} Spanish texts checked.`);
 if (problems) {
   console.error(`\n${problems} problem(s) found.`);
   process.exit(1);
