@@ -53,6 +53,8 @@ export interface Artist {
 }
 
 export type ViewMode = 'list' | 'grid';
+export type VizStyle = 'bars' | 'wave' | 'capsules' | 'ring';
+export type NpTab = 'lyrics' | 'viz' | 'queue';
 export type Lang = 'auto' | 'en' | 'vi' | 'es';
 export type RepeatMode = 'off' | 'all' | 'one';
 export type ThemeMode = 'system' | 'light' | 'dark';
@@ -75,6 +77,9 @@ export interface Settings {
   npEffect: boolean;
   /** Now Playing: width of the cover column in percent (the lyrics panel gets the rest) */
   npSplit: number;
+  /** Now Playing: look of the visualizer and the tab shown first */
+  npViz: VizStyle;
+  npTab: NpTab;
   volume: number;
   muted: boolean;
   playbackRate: number;
@@ -118,6 +123,8 @@ export const defaultSettings: Settings = {
   dynamicColor: false,
   npEffect: true,
   npSplit: 58,
+  npViz: 'capsules',
+  npTab: 'lyrics',
   volume: 0.8,
   muted: false,
   playbackRate: 1,

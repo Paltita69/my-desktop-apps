@@ -15,7 +15,7 @@ export function ScrollTop({ target, threshold = 480 }: { target: RefObject<HTMLE
   }, [target, threshold]);
   return (
     <div className={`absolute right-6 bottom-6 z-30 transition-all duration-slow ease-decel ${show ? 'opacity-100 translate-y-0 scale-100' : 'opacity-0 translate-y-4 scale-90 pointer-events-none'}`}>
-      <IconButton icon="arrow_upward" variant="tonal" size="lg" title={tr('scrollTop')} onClick={() => target.current?.scrollTo({ top: 0, behavior: 'smooth' })} className="!rounded-lg shadow-lg !bg-surface-container-lowest" />
+      <IconButton icon="arrow_upward" variant="tonal" size="lg" title={tr('scrollTop')} onClick={() => target.current?.scrollTo({ top: 0, behavior: 'smooth' })} className="glass-chip !rounded-lg shadow-lg !bg-surface-container-lowest" />
     </div>
   );
 }

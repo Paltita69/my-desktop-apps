@@ -49,6 +49,8 @@ export function createCore(set: SetFn, get: GetFn, subscribe: SubscribeFn) {
     seedColor: !s.seedColor || s.seedColor.toUpperCase() === '#2196F3' ? 'system' : s.seedColor,
     // Frosted Glass was removed: it becomes Acrylic, the closest material
     backdrop: BACKDROPS.includes(s.backdrop) ? s.backdrop : (s.backdrop as string) === 'frosted' ? 'acrylic' : 'mica',
+    npViz: s.npViz === 'bars' || s.npViz === 'wave' || s.npViz === 'ring' ? s.npViz : 'capsules',
+    npTab: s.npTab === 'viz' || s.npTab === 'queue' ? s.npTab : 'lyrics',
     npSplit: Number.isFinite(s.npSplit) ? Math.min(70, Math.max(30, s.npSplit)) : 58,
     textSize: s.textSize === 'small' || s.textSize === 'large' ? s.textSize : 'medium',
   });

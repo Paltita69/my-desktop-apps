@@ -617,10 +617,6 @@ html[data-ambient='on'][data-material='mica']:not(.dark), html[data-ambient='on'
 @media (prefers-reduced-motion: reduce) { .np-fx i { animation: none; } }
 .np-cover-fx { box-shadow: 0 28px 90px -12px rgb(var(--fl-ambient) / 0.55), 0 10px 30px rgba(0, 0, 0, 0.25); }
 
-/* app entrance: the window content rises and fades in once (animation only, so no transform is left behind) */
-.app-enter { animation: app-enter 460ms var(--ease-decel) backwards; }
-@keyframes app-enter { from { opacity: 0; transform: translateY(22px) scale(0.985); } }
-@media (prefers-reduced-motion: reduce) { .app-enter { animation: none; } }
 
 /* Now Playing: two resizable columns with a drag handle between them */
 .np-grid { display: grid; grid-template-columns: 1fr; }
@@ -628,3 +624,24 @@ html[data-ambient='on'][data-material='mica']:not(.dark), html[data-ambient='on'
 .np-handle { touch-action: none; }
 .np-handle i { display: block; width: 4px; height: 56px; border-radius: 999px; background: rgb(var(--fl-on-surface) / 0.18); transition: height var(--dur-normal) var(--ease-decel), background-color var(--dur-fast) linear; }
 .np-handle:hover i, .np-handle:focus-visible i, .np-handle.on i { height: 96px; background: rgb(var(--fl-primary) / 0.7); }
+
+/* Liquid Glass for floating things: the round "..." button on cards, "back to top", and every menu / flyout */
+html[data-material='liquid'] .glass-chip,
+html[data-material='liquid'] .fl-flyout {
+  background-color: rgba(255, 255, 255, 0.5) !important;
+  background-image: linear-gradient(145deg, rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0.05) 50%, rgba(255, 255, 255, 0.16));
+  border: 1px solid rgba(255, 255, 255, 0.6) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(1.6);
+  backdrop-filter: blur(18px) saturate(1.6);
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.8), inset 0 -1.5px 0 rgba(255, 255, 255, 0.2), 0 10px 26px rgba(20, 30, 60, 0.22) !important;
+}
+html[data-material='liquid'].dark .glass-chip,
+html[data-material='liquid'].dark .fl-flyout {
+  background-color: rgba(28, 30, 40, 0.55) !important;
+  background-image: linear-gradient(145deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.01) 50%, rgba(255, 255, 255, 0.06));
+  border-color: rgba(255, 255, 255, 0.24) !important;
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.34), inset 0 -1.5px 0 rgba(255, 255, 255, 0.06), 0 10px 26px rgba(0, 0, 0, 0.42) !important;
+}
+html[data-material='liquid'] .fl-flyout { border-radius: 20px !important; }
+html[data-material='liquid'] .glass-chip { border-radius: 999px !important; }
+.np-dragging { cursor: col-resize; user-select: none; }

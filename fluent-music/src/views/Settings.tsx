@@ -352,6 +352,12 @@ export function SettingsView() {
           <BackdropRow />
           <ToggleRow title={tr('dynamicColor')} desc={tr('dynamicColorDesc')} checked={s.dynamicColor} onChange={(v) => update({ dynamicColor: v })} />
           <ToggleRow title={tr('npEffect')} desc={tr('npEffectDesc')} checked={s.npEffect} onChange={(v) => update({ npEffect: v })} />
+          <Row title={tr('npViz')} desc={tr('npVizDesc')}>
+            <Segmented value={s.npViz} onChange={(v) => update({ npViz: v })} options={[{ value: 'capsules', label: tr('vizCapsules') }, { value: 'wave', label: tr('vizWave') }, { value: 'ring', label: tr('vizRing') }, { value: 'bars', label: tr('vizBars') }]} />
+          </Row>
+          <Row title={tr('npTab')} desc={tr('npTabDesc')}>
+            <Segmented value={s.npTab} onChange={(v) => update({ npTab: v })} options={[{ value: 'lyrics', label: tr('tabLyrics'), icon: 'lyrics' }, { value: 'viz', label: tr('tabEffects'), icon: 'equalizer' }, { value: 'queue', label: tr('tabQueue'), icon: 'queue_music' }]} />
+          </Row>
         </Section>}
 
         {/* Playback */}

@@ -32,7 +32,7 @@ export function MediaCard({ track, title, subtitle, onOpen, onPlay, round, onCon
         {onMore && (
           <button
             onClick={(e) => { e.stopPropagation(); onMore(e); }} aria-label={tr('options')}
-            className="absolute right-2 top-2 w-8 h-8 rounded-lg fl-flyout !shadow-none text-on-surface flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity focus-visible:opacity-100"
+            className="glass-chip absolute right-2 top-2 w-8 h-8 rounded-lg fl-flyout !shadow-none text-on-surface flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity focus-visible:opacity-100"
           >
             <Icon name="more_vert" size={16} />
           </button>

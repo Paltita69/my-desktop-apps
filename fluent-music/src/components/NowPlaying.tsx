@@ -11,6 +11,7 @@ import { engine } from '../lib/audio';
 import { fetchLyricsOnline, readLyrics, writeTextFile, type OnlineLyrics } from '../lib/tauri';
 import { activeLine, parseLyrics, type Lyrics } from '../lib/lrc';
 import { playClose, playOpen, prefersReducedMotion, type MorphTargets } from '../lib/morph';
+import type { VizStyle } from '../lib/types';
 
 /** Spectrum -> 0..1 level for band i of n (log-ish spread so the bass does not hog the whole width) */
 const band = (spec: Uint8Array, i: number, n: number) => spec[Math.min(spec.length - 1, Math.floor(Math.pow(i / n, 1.35) * spec.length * 0.8))] / 255;
@@ -21,43 +22,236 @@ const toRgb = (v: string): [number, number, number] => {
 };
 
 /**
- * Liquid wave: two soft, glossy curves (a quick one and a slower trailing one) rising from a baseline, tapered at both ends,
- * the colour sliding from the accent to its partner across the width, a bright rim on top and a faint reflection below.
- * Drawn at 30 fps, and not at all while hidden or once everything has settled at rest.
+ * Full-screen visualizer. Four looks, chosen in Settings (and shared by one drawing loop):
+ *  - capsules: round glass pills mirrored around a centre line
+ *  - wave: two soft glossy curves rising from a baseline
+ *  - ring: spokes around a pulsing glass disc
+ *  - bars: classic spectrum bars with peak caps and a reflection
+ * Drawn at 30 fps, and not at all while hidden, while the columns are being resized, or once everything has settled at rest.
  */
 export function Visualizer() {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const c = ref.current!;
     const ctx = c.getContext('2d')!;
-    const N = 48;
-    const vals = new Float32Array(N);
-    const slow = new Float32Array(N);
-    const sm = new Float32Array(N);
+    const M = 80;
+    const vals = new Float32Array(M);
+    const slow = new Float32Array(M);
+    const sm = new Float32Array(M);
+    const peaks = new Float32Array(M);
+    const fall = new Float32Array(M);
     let raf = 0;
     let phase = 0;
     let last = 0;
+    let style: VizStyle = 'capsules';
     let colA: [number, number, number] = [96, 165, 250];
     let colB: [number, number, number] = [96, 165, 250];
     let colAt = -1e9;
     let settled = false; // paused and fully at rest: the last frame stays on screen and nothing is redrawn
-    // both ends sink to the baseline so the shape reads as one drop of liquid
-    const taper = Float32Array.from({ length: N }, (_, i) => Math.pow(Math.sin((Math.PI * (i + 0.5)) / N), 0.7));
+    const mix = (a: number[], b: number[], t: number) => a.map((x, i) => Math.round(x + (b[i] - x) * t));
+    const IDLE = 0.03;
+    const sizes: Record<VizStyle, number> = { bars: 56, wave: 48, capsules: 26, ring: 72 };
+
     /** Smooth curve through the points (quadratic segments through the midpoints) */
-    const trace = (xs: number[], ys: number[]) => {
-      ctx.moveTo(xs[0], ys[0]);
+    const trace = (xs: number[], ys: number[], move: boolean) => {
+      if (move) ctx.moveTo(xs[0], ys[0]); else ctx.lineTo(xs[0], ys[0]);
       for (let i = 1; i < xs.length - 1; i++) ctx.quadraticCurveTo(xs[i], ys[i], (xs[i] + xs[i + 1]) / 2, (ys[i] + ys[i + 1]) / 2);
       ctx.lineTo(xs[xs.length - 1], ys[ys.length - 1]);
     };
+
+    const drawBars = (w: number, h: number, n: number) => {
+      const gap = Math.max(3, Math.round(w * 0.006));
+      const bw = (w - gap * (n - 1)) / n;
+      const base = h * 0.76;
+      const maxH = base - 12;
+      const refl = Math.min(h - base - 6, maxH * 0.42);
+      for (let i = 0; i < n; i++) {
+        if (vals[i] >= peaks[i]) { peaks[i] = vals[i]; fall[i] = 0; }
+        else { fall[i] += 0.0012; peaks[i] = Math.max(vals[i], peaks[i] - fall[i]); }
+      }
+      ctx.fillStyle = `rgba(${colA.join(',')},0.25)`;
+      ctx.fillRect(0, base + 1, w, 1);
+      for (let i = 0; i < n; i++) {
+        const x = i * (bw + gap);
+        const v = vals[i];
+        const bh = Math.max(4, v * maxH);
+        const col = mix(colA, colB, i / (n - 1)).join(',');
+        const g = ctx.createLinearGradient(0, base - bh, 0, base);
+        g.addColorStop(0, `rgba(${col},1)`);
+        g.addColorStop(1, `rgba(${col},${0.45 + v * 0.3})`);
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.roundRect(x, base - bh, bw, bh, [bw / 2, bw / 2, 2, 2]);
+        ctx.fill();
+        const py = base - Math.max(bh, peaks[i] * maxH) - 7;
+        ctx.fillStyle = `rgba(${col},0.9)`;
+        ctx.beginPath();
+        ctx.roundRect(x, py, bw, 3, 1.5);
+        ctx.fill();
+        if (refl > 8) {
+          const rh = Math.min(refl, bh * 0.42);
+          const rg = ctx.createLinearGradient(0, base + 3, 0, base + 3 + rh);
+          rg.addColorStop(0, `rgba(${col},0.3)`);
+          rg.addColorStop(1, `rgba(${col},0)`);
+          ctx.fillStyle = rg;
+          ctx.beginPath();
+          ctx.roundRect(x, base + 3, bw, rh, [2, 2, bw / 2, bw / 2]);
+          ctx.fill();
+        }
+      }
+    };
+
+    const drawCapsules = (w: number, h: number, n: number) => {
+      const gap = Math.max(6, Math.round(w * 0.012));
+      const bw = Math.min(34, (w * 0.92 - gap * (n - 1)) / n);
+      const x0 = (w - (n * bw + (n - 1) * gap)) / 2;
+      const cy = h / 2;
+      const maxH = h * 0.86;
+      for (let i = 0; i < n; i++) {
+        // the middle ones are the loudest, so the row reads as one soft hill
+        const v = vals[i];
+        const hh = Math.max(bw, v * maxH);
+        const x = x0 + i * (bw + gap);
+        const y = cy - hh / 2;
+        const col = mix(colA, colB, i / (n - 1)).join(',');
+        const g = ctx.createLinearGradient(0, y, 0, y + hh);
+        g.addColorStop(0, `rgba(${col},0.78)`);
+        g.addColorStop(1, `rgba(${col},0.34)`);
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.roundRect(x, y, bw, hh, bw / 2);
+        ctx.fill();
+        // glass rim and a thin gloss down the left side
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+        ctx.stroke();
+        if (hh > bw * 1.5) {
+          ctx.fillStyle = 'rgba(255,255,255,0.32)';
+          ctx.beginPath();
+          ctx.roundRect(x + bw * 0.2, y + bw * 0.32, bw * 0.14, hh - bw * 0.64, bw * 0.07);
+          ctx.fill();
+        }
+      }
+    };
+
+    const drawRing = (w: number, h: number, n: number) => {
+      const cx = w / 2, cy = h / 2;
+      const R = Math.min(w, h) * 0.5 - 6;
+      const bass = (vals[0] + vals[1] + vals[2] + vals[3]) / 4;
+      const r = R * 0.4 * (1 + bass * 0.14);
+      const col = colA.join(',');
+      // glass disc in the middle
+      const disc = ctx.createRadialGradient(cx - r * 0.3, cy - r * 0.35, r * 0.1, cx, cy, r);
+      disc.addColorStop(0, `rgba(255,255,255,0.28)`);
+      disc.addColorStop(0.55, `rgba(${col},0.22)`);
+      disc.addColorStop(1, `rgba(${col},0.08)`);
+      ctx.fillStyle = disc;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+      ctx.stroke();
+      ctx.lineCap = 'round';
+      const lw = Math.max(3, (2 * Math.PI * r * 1.12) / n * 0.5);
+      ctx.lineWidth = lw;
+      const maxL = R - r * 1.18 - lw;
+      const half = n / 2;
+      for (let i = 0; i < n; i++) {
+        // mirrored left and right so the ring is symmetrical
+        const idx = i < half ? i : n - 1 - i;
+        const v = vals[Math.min(M - 1, idx)];
+        const a = (i / n) * Math.PI * 2 - Math.PI / 2;
+        const len = Math.max(0, v * maxL);
+        const r1 = r * 1.18 + lw / 2;
+        const r2 = r1 + len;
+        const cs = Math.cos(a), sn = Math.sin(a);
+        ctx.strokeStyle = `rgba(${mix(colA, colB, idx / half).join(',')},${0.55 + v * 0.4})`;
+        ctx.beginPath();
+        ctx.moveTo(cx + cs * r1, cy + sn * r1);
+        ctx.lineTo(cx + cs * r2, cy + sn * r2);
+        ctx.stroke();
+      }
+      ctx.lineCap = 'butt';
+    };
+
+    const drawWave = (w: number, h: number, n: number) => {
+      for (let i = 0; i < n; i++) sm[i] = (vals[Math.max(0, i - 1)] + vals[i] * 2 + vals[Math.min(n - 1, i + 1)]) / 4;
+      const base = h * 0.72;
+      const maxH = base - 14;
+      const xs = Array.from({ length: n }, (_, i) => (i / (n - 1)) * w);
+      // both ends sink exactly to the baseline so the shape closes cleanly
+      const taper = Array.from({ length: n }, (_, i) => Math.pow(Math.sin((Math.PI * i) / (n - 1)), 0.6));
+      const hue = ctx.createLinearGradient(0, 0, w, 0);
+      hue.addColorStop(0, `rgb(${colA.join(',')})`);
+      hue.addColorStop(1, `rgb(${colB.join(',')})`);
+      const layer = (arr: Float32Array, amp: number, flip: boolean) => {
+        const ys = xs.map((_, i) => {
+          const hh = arr[i] * taper[i] * maxH * amp + 2 * taper[i];
+          return flip ? base + hh : base - hh;
+        });
+        ctx.beginPath();
+        ctx.moveTo(xs[0], base);
+        trace(xs, ys, false);
+        ctx.lineTo(xs[n - 1], base);
+        ctx.closePath();
+        return ys;
+      };
+      const refl = Math.min(h - base - 4, maxH * 0.4);
+      if (refl > 10) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(0, base + 1, w, refl);
+        ctx.clip();
+        layer(sm, 1, true);
+        ctx.globalAlpha = 0.28;
+        ctx.fillStyle = hue;
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        ctx.restore();
+      }
+      layer(slow, 1.1, false);
+      ctx.globalAlpha = 0.28;
+      ctx.fillStyle = hue;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      const ys = layer(sm, 1, false);
+      const body = ctx.createLinearGradient(0, base - maxH, 0, base);
+      body.addColorStop(0, 'rgba(255,255,255,0.5)');
+      body.addColorStop(0.55, 'rgba(255,255,255,0.08)');
+      body.addColorStop(1, 'rgba(255,255,255,0.02)');
+      ctx.globalAlpha = 0.78;
+      ctx.fillStyle = hue;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = body;
+      ctx.fill();
+      ctx.beginPath();
+      trace(xs, ys, true);
+      const rim = ctx.createLinearGradient(0, 0, w, 0);
+      rim.addColorStop(0, 'rgba(255,255,255,0.15)');
+      rim.addColorStop(0.5, 'rgba(255,255,255,0.85)');
+      rim.addColorStop(1, 'rgba(255,255,255,0.15)');
+      ctx.lineWidth = 2;
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = rim;
+      ctx.stroke();
+      ctx.fillStyle = `rgba(${colA.join(',')},0.3)`;
+      ctx.fillRect(0, base, w, 1);
+    };
+
     const draw = (now = 0) => {
       raf = requestAnimationFrame(draw);
-      if (document.hidden || now - last < 32) return;
+      // nothing is drawn while the window is hidden or while the columns are being dragged (the canvas is only stretched meanwhile)
+      if (document.hidden || document.documentElement.dataset.npDrag || now - last < 32) return;
       last = now;
       const dpr = window.devicePixelRatio || 1;
       const w = c.clientWidth, h = c.clientHeight;
       if (w < 10 || h < 10) return;
       const cw = Math.round(w * dpr), ch = Math.round(h * dpr);
       if (c.width !== cw || c.height !== ch) { c.width = cw; c.height = ch; settled = false; }
+      const want = useStore.getState().settings.npViz;
+      if (want !== style) { style = want; settled = false; }
       if (now - colAt > 400) {
         const st = getComputedStyle(document.documentElement);
         const a = toRgb(st.getPropertyValue('--fl-primary'));
@@ -72,88 +266,19 @@ export function Visualizer() {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);
       phase += 0.05;
-      for (let i = 0; i < N; i++) {
-        // without Web Audio data the wave idles with a soft motion so the screen is never frozen
-        const target = spec ? band(spec, i, N) : playing ? 0.3 + 0.22 * Math.sin(phase + i * 0.35) + 0.12 * Math.sin(phase * 1.7 + i * 0.17) : 0.03;
-        vals[i] += (target - vals[i]) * (target > vals[i] ? 0.55 : 0.14);
+      const n = sizes[style];
+      for (let i = 0; i < n; i++) {
+        // without Web Audio data the picture idles with a soft motion so the screen is never frozen
+        const target = spec ? band(spec, i, n) : playing ? 0.3 + 0.22 * Math.sin(phase + i * 0.35) + 0.12 * Math.sin(phase * 1.7 + i * 0.17) : IDLE;
+        vals[i] += (target - vals[i]) * (target > vals[i] ? 0.55 : 0.15);
         slow[i] += (vals[i] - slow[i]) * 0.06;
       }
-      // neighbours are blended so the curve stays round instead of spiky
-      for (let i = 0; i < N; i++) sm[i] = (vals[Math.max(0, i - 1)] + vals[i] * 2 + vals[Math.min(N - 1, i + 1)]) / 4;
       let rest = !playing;
-      if (rest) for (let i = 0; i < N; i++) if (Math.abs(vals[i] - 0.03) > 0.004 || Math.abs(slow[i] - 0.03) > 0.004) { rest = false; break; }
-
-      const base = h * 0.72;
-      const maxH = base - 14;
-      const xs = Array.from({ length: N }, (_, i) => (i / (N - 1)) * w);
-      const hue = ctx.createLinearGradient(0, 0, w, 0);
-      hue.addColorStop(0, `rgb(${colA.join(',')})`);
-      hue.addColorStop(1, `rgb(${colB.join(',')})`);
-      const layer = (arr: Float32Array, amp: number, alpha: number, flip = false) => {
-        const ys = Array.from(arr, (v, i) => {
-          const hh = Math.max(2, v * taper[i] * maxH * amp);
-          return flip ? base + hh : base - hh;
-        });
-        ctx.beginPath();
-        ctx.moveTo(xs[0], base);
-        trace(xs, ys);
-        ctx.lineTo(xs[N - 1], base);
-        ctx.closePath();
-        return { ys, alpha };
-      };
-
-      // reflection under the baseline (clipped and faded)
-      const refl = Math.min(h - base - 4, maxH * 0.4);
-      if (refl > 10) {
-        ctx.save();
-        ctx.beginPath();
-        ctx.rect(0, base + 1, w, refl);
-        ctx.clip();
-        layer(sm, 1, 0, true);
-        const rg = ctx.createLinearGradient(0, base, 0, base + refl);
-        rg.addColorStop(0, 'rgba(255,255,255,0.16)');
-        rg.addColorStop(1, 'rgba(255,255,255,0)');
-        ctx.globalAlpha = 0.55;
-        ctx.fillStyle = hue;
-        ctx.fill();
-        ctx.globalAlpha = 1;
-        ctx.fillStyle = rg;
-        ctx.fill();
-        ctx.restore();
-      }
-
-      // slow trailing layer (the "wake")
-      layer(slow, 1.12, 0.3);
-      ctx.globalAlpha = 0.28;
-      ctx.fillStyle = hue;
-      ctx.fill();
-      ctx.globalAlpha = 1;
-
-      // main layer: colour body, glassy highlight on top, bright rim
-      const { ys } = layer(sm, 1, 0.8);
-      const body = ctx.createLinearGradient(0, base - maxH, 0, base);
-      body.addColorStop(0, 'rgba(255,255,255,0.5)');
-      body.addColorStop(0.55, 'rgba(255,255,255,0.08)');
-      body.addColorStop(1, 'rgba(255,255,255,0.02)');
-      ctx.globalAlpha = 0.78;
-      ctx.fillStyle = hue;
-      ctx.fill();
-      ctx.globalAlpha = 1;
-      ctx.fillStyle = body;
-      ctx.fill();
-      ctx.beginPath();
-      trace(xs, ys);
-      const rim = ctx.createLinearGradient(0, 0, w, 0);
-      rim.addColorStop(0, 'rgba(255,255,255,0.15)');
-      rim.addColorStop(0.5, 'rgba(255,255,255,0.85)');
-      rim.addColorStop(1, 'rgba(255,255,255,0.15)');
-      ctx.lineWidth = 2;
-      ctx.lineJoin = 'round';
-      ctx.strokeStyle = rim;
-      ctx.stroke();
-      // baseline
-      ctx.fillStyle = `rgba(${colA.join(',')},0.3)`;
-      ctx.fillRect(0, base, w, 1);
+      if (rest) for (let i = 0; i < n; i++) if (Math.abs(vals[i] - IDLE) > 0.004 || Math.abs(slow[i] - IDLE) > 0.004) { rest = false; break; }
+      if (style === 'bars') drawBars(w, h, n);
+      else if (style === 'capsules') drawCapsules(w, h, n);
+      else if (style === 'ring') drawRing(w, h, n);
+      else drawWave(w, h, n);
       settled = rest;
     };
     raf = requestAnimationFrame(draw);
@@ -361,33 +486,46 @@ export function NowPlaying({ open = true, onClosed }: { open?: boolean; onClosed
      
   }, [open]);
   const liked = useStore((s) => (t ? !!s.liked[t.id] : false));
-  const [tab, setTab] = useState<'lyrics' | 'viz' | 'queue'>('lyrics');
+  const [tab, setTab] = useState<'lyrics' | 'viz' | 'queue'>(() => useStore.getState().settings.npTab);
   const playing = useStore((s) => s.isPlaying);
   const fx = useStore((s) => s.settings.npEffect);
-  const savedSplit = useStore((s) => s.settings.npSplit);
-  const [liveSplit, setLiveSplit] = useState<number | null>(null);
-  const split = liveSplit ?? savedSplit;
+  const split = useStore((s) => s.settings.npSplit);
   const gridRef = useRef<HTMLDivElement>(null);
   const clampSplit = (v: number) => Math.min(70, Math.max(30, Math.round(v * 10) / 10));
   const dragStart = (e: React.PointerEvent<HTMLDivElement>) => {
     e.preventDefault();
     const el = e.currentTarget;
     el.setPointerCapture(e.pointerId);
+    const root = document.documentElement;
+    root.dataset.npDrag = '1'; // the visualizer stops redrawing while the columns move
+    root.classList.add('np-dragging');
+    el.classList.add('on');
     let cur = split;
-    const move = (ev: PointerEvent) => {
+    let pending = false;
+    let x = e.clientX;
+    // the layout is changed by writing CSS variables straight onto the grid (once per frame), so React never re-renders while dragging
+    const apply = () => {
+      pending = false;
       const g = gridRef.current;
       if (!g) return;
       const r = g.getBoundingClientRect();
       const pad = 48; // px-12 on each side
-      cur = clampSplit(((ev.clientX - r.left - pad - 20) / (r.width - pad * 2 - 40)) * 100);
-      setLiveSplit(cur);
+      cur = clampSplit(((x - r.left - pad - 20) / (r.width - pad * 2 - 40)) * 100);
+      g.style.setProperty('--np-l', `${cur}fr`);
+      g.style.setProperty('--np-r', `${100 - cur}fr`);
+    };
+    const move = (ev: PointerEvent) => {
+      x = ev.clientX;
+      if (!pending) { pending = true; requestAnimationFrame(apply); }
     };
     const up = () => {
       el.removeEventListener('pointermove', move);
       el.removeEventListener('pointerup', up);
       el.removeEventListener('pointercancel', up);
+      delete root.dataset.npDrag;
+      root.classList.remove('np-dragging');
+      el.classList.remove('on');
       useStore.getState().updateSettings({ npSplit: cur });
-      setLiveSplit(null);
     };
     el.addEventListener('pointermove', move);
     el.addEventListener('pointerup', up);
@@ -428,7 +566,7 @@ export function NowPlaying({ open = true, onClosed }: { open?: boolean; onClosed
         </div>
         <div
           data-np role="separator" aria-orientation="vertical" tabIndex={0} title={tr('npResize')} aria-label={tr('npResize')}
-          className={`np-handle hidden md:flex items-center justify-center cursor-col-resize focus-ring ${liveSplit !== null ? 'on' : ''}`}
+          className={`np-handle hidden md:flex items-center justify-center cursor-col-resize focus-ring`}
           onPointerDown={dragStart} onKeyDown={handleKey} onDoubleClick={() => useStore.getState().updateSettings({ npSplit: 58 })}
         ><i /></div>
         <div data-np className="np-panel min-h-0 min-w-0 flex flex-col rounded-2xl fl-card !shadow-none !bg-surface-container-low overflow-hidden">

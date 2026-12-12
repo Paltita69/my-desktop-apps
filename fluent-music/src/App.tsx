@@ -60,13 +60,15 @@ export default function App() {
   const themeApplied = useRef(false);
   const lastKey = useRef('');
   const ready = useStore((s) => s.ready);
-  // reveal the window right after the first real frame (the backend keeps it hidden until then), and play the entrance only once
-  const [entering, setEntering] = useState(true);
+  // the backend keeps the window hidden until the real interface (not a loading screen) has painted: library loaded, fonts ready
   useEffect(() => {
     if (!ready) return;
-    requestAnimationFrame(() => requestAnimationFrame(() => void appReady()));
-    const id = window.setTimeout(() => setEntering(false), 700);
-    return () => window.clearTimeout(id);
+    let off = false;
+    const fonts = document.fonts?.ready ?? Promise.resolve();
+    void Promise.race([fonts, new Promise((r) => window.setTimeout(r, 600))]).then(() => {
+      if (!off) requestAnimationFrame(() => requestAnimationFrame(() => void appReady()));
+    });
+    return () => { off = true; };
   }, [ready]);
   const settings = useStore((s) => s.settings);
   const showQueue = useStore((s) => s.showQueue);
@@ -334,7 +336,7 @@ export default function App() {
   if (mini) return (<div key={lang} className="h-full"><MiniPlayer /><ContextMenu /><Snackbar /><GlobalTooltip /></div>);
 
   return (
-    <div key={lang} className={`h-full flex flex-col text-on-surface relative isolate ${entering ? 'app-enter' : ''}`}>
+    <div key={lang} className={`h-full flex flex-col text-on-surface relative isolate`}>
       <div className="material-bg" aria-hidden />
       <div className="ambient" aria-hidden />
       <TitleBar />

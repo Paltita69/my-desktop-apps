@@ -1,6 +1,6 @@
 #![allow(unused_imports)]
 use base64::{engine::general_purpose::STANDARD, Engine as _};
-use lofty::picture::PictureType;
+use lofty::picture::{Picture, PictureType};
 use lofty::prelude::*;
 use lofty::tag::ItemKey;
 use lofty::config::{ParseOptions, ParsingMode, WriteOptions};
@@ -420,6 +420,12 @@ pub struct TagEdit {
     pub genre: String,
     pub year: u32,
     pub track_no: u32,
+    /// image file to embed as the front cover
+    #[serde(default)]
+    pub cover_path: Option<String>,
+    /// remove the embedded front cover
+    #[serde(default)]
+    pub remove_cover: bool,
 }
 
 /// Write title / artist / album / ... into the audio file and return the refreshed track
@@ -452,6 +458,17 @@ pub async fn write_tags(app: AppHandle, path: String, edit: TagEdit) -> Result<T
             }
             if edit.year == 0 { tag.remove_year(); } else { tag.set_year(edit.year); }
             if edit.track_no == 0 { tag.remove_track(); } else { tag.set_track(edit.track_no); }
+            if edit.remove_cover {
+                tag.remove_picture_type(PictureType::CoverFront);
+            }
+            if let Some(cp) = edit.cover_path.as_ref().filter(|s| !s.trim().is_empty()) {
+                let bytes = fs::read(cp).map_err(|e| e.to_string())?;
+                let mut cur = std::io::Cursor::new(bytes);
+                let mut pic = Picture::from_reader(&mut cur).map_err(|_| "Not a valid image (use JPG or PNG)".to_string())?;
+                pic.set_pic_type(PictureType::CoverFront);
+                tag.remove_picture_type(PictureType::CoverFront);
+                tag.push_picture(pic);
+            }
         }
         tagged
             .save_to_path(&p, WriteOptions::default())
