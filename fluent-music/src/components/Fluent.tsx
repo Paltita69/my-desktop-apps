@@ -1,3 +1,4 @@
+import { reducedMotion } from '../lib/motion';
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { fmtTime } from '../lib/utils';
 
@@ -5,7 +6,7 @@ import { fmtTime } from '../lib/utils';
 export function ProgressRing({ size = 32, className = '', stroke, color }: { size?: number; className?: string; stroke?: number; color?: string }) {
   const sw = stroke ?? (size <= 20 ? 2 : size <= 40 ? 3 : 4);
   const r = (size - sw) / 2;
-  const calm = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const calm = reducedMotion();
   return (
     <svg role="progressbar" aria-busy="true" width={size} height={size} viewBox={`0 0 ${size} ${size}`} className={`shrink-0 ${calm ? '' : 'ring-spin'} ${className}`} style={{ color: color ?? 'rgb(var(--fl-primary))' }}>
       <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="currentColor" strokeOpacity={0.18} strokeWidth={sw} />

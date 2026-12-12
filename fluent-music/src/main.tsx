@@ -6,6 +6,9 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { applyBackdropAttr, applyTextSize, applyTheme, DEFAULT_SEED, setForceDark, setNativeAccent } from './lib/theme';
 import { BACKDROPS } from './lib/types';
 import { appReady } from './lib/tauri';
+import { applyMotion } from './lib/motion';
+
+applyMotion('system'); // until the saved preference is loaded
 
 // Apply the last used theme before the first paint (no light/dark flash)
 try {

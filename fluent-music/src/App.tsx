@@ -13,6 +13,7 @@ import { QueuePanel } from './components/QueuePanel';
 import { MiniPlayer } from './components/MiniPlayer';
 import { ContextMenu, Icon, Logo, Snackbar } from './components/ui';
 import { CoverBackdrop } from './components/CoverBackdrop';
+import { applyMotion } from './lib/motion';
 import { GlobalTooltip } from './components/Tooltip';
 import { AlbumView, AlbumsView, ArtistView, ArtistsView, HomeView, LikedView, PlaylistView, PlaylistsView, RecentView, SearchView, SmartView, SongsView } from './views/Library';
 
@@ -119,6 +120,8 @@ export default function App() {
   const duration = useStore((s) => s.duration);
   const current = useCurrent();
   const uiCoverBg = useStore((s) => s.settings.uiCoverBg);
+  const motion = useStore((s) => s.settings.motion);
+  useEffect(() => { applyMotion(motion); }, [motion]);
   const bgBlur = useStore((s) => s.settings.npBgBlur);
   // the window title (taskbar / Alt+Tab) shows what is playing
   useEffect(() => {

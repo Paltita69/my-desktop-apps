@@ -1,3 +1,4 @@
+import { reducedMotion } from './motion';
 /**
  * "Container transform" between the player bar and the full-screen Now Playing view (Fluent connected animation):
  * the bar grows into the screen while the small cover flies to its big place, and everything runs backwards on close.
@@ -7,7 +8,7 @@ export const EMPHASIZED = 'cubic-bezier(0.1, 0.9, 0.2, 1)';
 export const OPEN_MS = 420;
 export const CLOSE_MS = 300;
 
-export const prefersReducedMotion = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+export const prefersReducedMotion = reducedMotion;
 
 /** clip-path that exactly covers `r` (the player bar) inside a full-window element */
 export function clipFor(r: DOMRect | null, radius = 8): string {

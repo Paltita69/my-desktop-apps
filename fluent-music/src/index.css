@@ -545,7 +545,7 @@ html.theme-anim *, html.theme-anim *::before, html.theme-anim *::after {
 }
 .lyric-glow { text-shadow: none; }
 
-@media (prefers-reduced-motion: reduce) { * { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; } }
+html[data-motion='reduce'] * { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 
 /* ═══════════ InfoBar / toast ═══════════ */
 .toast {
@@ -614,7 +614,7 @@ html[data-ambient='on'][data-material='mica']:not(.dark), html[data-ambient='on'
 .np-fx i:nth-child(2) { right: -26%; bottom: -34%; animation-duration: 37s; animation-delay: -9s; background: radial-gradient(circle, rgb(var(--fl-primary) / 0.28), transparent 65%); }
 .np-fx i:nth-child(3) { left: 32%; top: 24%; width: 38vmax; height: 38vmax; animation-duration: 45s; animation-delay: -17s; opacity: 0.75; }
 @keyframes np-drift { from { transform: translate3d(0, 0, 0) scale(1); } to { transform: translate3d(9vw, 7vh, 0) scale(1.2); } }
-@media (prefers-reduced-motion: reduce) { .np-fx i { animation: none; } }
+html[data-motion='reduce'] .np-fx i { animation: none; }
 .np-cover-fx { box-shadow: 0 28px 90px -12px rgb(var(--fl-ambient) / 0.55), 0 10px 30px rgba(0, 0, 0, 0.25); }
 
 
@@ -649,11 +649,17 @@ html[data-material='liquid'] .glass-chip { border-radius: 999px !important; }
 /* Now Playing background made from the cover */
 .np-bg { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .np-bg-pan { position: absolute; inset: -9%; will-change: transform; }
-.np-bg-move .np-bg-pan { animation: np-bg-pan var(--np-bg-dur, 17s) ease-in-out infinite alternate; animation-play-state: paused; }
+.np-bg-move .np-bg-pan { animation: np-bg-pan var(--np-bg-dur, 40s) ease-in-out infinite; animation-play-state: paused; }
 .np-playing .np-bg-move .np-bg-pan { animation-play-state: running; }
-@keyframes np-bg-pan { from { transform: translate3d(-4%, -3%, 0) scale(1); } to { transform: translate3d(4%, 3%, 0) scale(1.14); } }
-@media (prefers-reduced-motion: reduce) { .np-bg-move .np-bg-pan { animation: none; } }
-.np-bg-img { display: block; width: 100%; height: 100%; object-fit: cover; animation: np-bg-in 700ms ease-out both; }
+@keyframes np-bg-pan {
+  0% { transform: translate3d(-4%, -3%, 0) scale(1); }
+  22% { transform: translate3d(4%, -2.5%, 0) scale(1.07); }
+  45% { transform: translate3d(2.5%, 3%, 0) scale(1.14); }
+  70% { transform: translate3d(-4%, 2%, 0) scale(1.08); }
+  100% { transform: translate3d(-4%, -3%, 0) scale(1); }
+}
+html[data-motion='reduce'] .np-bg-move .np-bg-pan { animation: none; }
+.np-bg-img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; animation: np-bg-in 900ms ease-out both; }
 @keyframes np-bg-in { from { opacity: 0; } }
 .np-bg-dim { position: absolute; inset: 0; background: rgb(var(--fl-surface) / 0.3); }
 .np-root[data-np-bg='cover'] .np-bg-dim { background: rgb(var(--fl-surface) / 0.58); }

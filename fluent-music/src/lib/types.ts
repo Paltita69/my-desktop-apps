@@ -88,6 +88,8 @@ export interface Settings {
   npBgBlur: number;
   /** the blurred cover of the playing song as the background of the whole window (opaque, no see-through material) */
   uiCoverBg: boolean;
+  /** the app's own animations: follow Windows, or always on / always off */
+  motion: 'system' | 'on' | 'off';
   npTab: NpTab;
   volume: number;
   muted: boolean;
@@ -138,6 +140,7 @@ export const defaultSettings: Settings = {
   npBgSpeed: 4,
   npBgBlur: 3,
   uiCoverBg: false,
+  motion: 'system',
   npTab: 'lyrics',
   volume: 0.8,
   muted: false,

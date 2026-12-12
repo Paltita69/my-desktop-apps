@@ -1,12 +1,14 @@
+import { reducedMotion } from './motion';
 /** Theme switch animation: the new theme expands as a circle from where the user clicked (View Transitions API). */
 let origin = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
 window.addEventListener('pointerdown', (e) => { origin = { x: e.clientX, y: e.clientY }; }, true);
 
 type VT = { ready: Promise<void>; finished: Promise<void> };
 
+
 export function runThemeTransition(apply: () => void, enabled: boolean) {
   const doc = document as Document & { startViewTransition?: (cb: () => void) => VT };
-  const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const calm = reducedMotion();
   const root = document.documentElement;
   if (!enabled || calm) return apply();
   if (!doc.startViewTransition) {

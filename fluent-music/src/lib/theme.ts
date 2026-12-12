@@ -1,3 +1,4 @@
+import { reducedMotion } from './motion';
 import { TEXT_SCALE, type BackdropKind, type TextSize, type ThemeMode } from './types';
 
 /**
@@ -253,7 +254,7 @@ export function tweenTheme(seedHex: string, mode: ThemeMode, ms = 450) {
   return dark;
 }
 
-const prefersReduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const prefersReduced = reducedMotion;
 
 /** Tells the CSS which material the user picked (`data-material`) and whether the system really draws one behind the window
  *  (`data-backdrop` is "os", or "none" = solid colours) */

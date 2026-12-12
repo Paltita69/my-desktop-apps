@@ -346,6 +346,9 @@ export function SettingsView() {
             </div>
           </BlockRow>
 
+          <Row title={tr('motion')} desc={tr('motionDesc')}>
+            <Segmented value={s.motion} onChange={(v) => update({ motion: v })} options={[{ value: 'system', label: tr('themeSystem') }, { value: 'on', label: tr('motionOn') }, { value: 'off', label: tr('motionOff') }]} />
+          </Row>
           <Row title={tr('textSize')} desc={tr('textSizeDesc')}>
             <Segmented value={s.textSize} onChange={(v) => update({ textSize: v })} options={[{ value: 'small', label: tr('sizeSmall') }, { value: 'medium', label: tr('sizeMedium') }, { value: 'large', label: tr('sizeLarge') }]} />
           </Row>
