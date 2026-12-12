@@ -1,6 +1,6 @@
 import { useEffect, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { getActiveLang, tr } from '../lib/i18n';
-import { Button, Chip, Icon, Logo, Segmented, Select, Switch } from '../components/ui';
+import { Button, Chip, Icon, Logo, Segmented, Select, Slider, Switch } from '../components/ui';
 import { engine } from '../lib/audio';
 import { backdropSupport, getBackupDir, openFolder, scrobbleValidate, type BackdropSupport } from '../lib/tauri';
 import { ACCENT_COLORS, SYSTEM_ACCENT, resolveAccent } from '../lib/theme';
@@ -359,6 +359,13 @@ export function SettingsView() {
             <Segmented value={s.npBg} onChange={(v) => update({ npBg: v })} options={[{ value: 'glow', label: tr('bgGlow') }, { value: 'blur', label: tr('bgBlur') }, { value: 'cover', label: tr('bgCover') }]} />
           </Row>
           <ToggleRow title={tr('npBgMove')} desc={tr('npBgMoveDesc')} checked={s.npBgMove} onChange={(v) => update({ npBgMove: v })} />
+          <Row title={tr('npBgSpeed')} desc={tr('npBgSpeedDesc')}>
+            <div className="w-[220px]"><Slider min={1} max={10} step={1} value={s.npBgSpeed} onChange={(v) => update({ npBgSpeed: v })} label={tr('npBgSpeed')} format={(v) => `${v}`} /></div>
+          </Row>
+          <Row title={tr('npBgBlur')} desc={tr('npBgBlurDesc')}>
+            <div className="w-[220px]"><Slider min={0} max={10} step={1} value={s.npBgBlur} onChange={(v) => update({ npBgBlur: v })} label={tr('npBgBlur')} format={(v) => `${v}`} /></div>
+          </Row>
+          <ToggleRow title={tr('uiCoverBg')} desc={tr('uiCoverBgDesc')} checked={s.uiCoverBg} onChange={(v) => update({ uiCoverBg: v })} />
           <Row title={tr('npTab')} desc={tr('npTabDesc')}>
             <Segmented value={s.npTab} onChange={(v) => update({ npTab: v })} options={[{ value: 'lyrics', label: tr('tabLyrics'), icon: 'lyrics' }, { value: 'viz', label: tr('tabEffects'), icon: 'equalizer' }, { value: 'queue', label: tr('tabQueue'), icon: 'queue_music' }]} />
           </Row>

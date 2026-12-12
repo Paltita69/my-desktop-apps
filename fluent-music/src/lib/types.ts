@@ -83,6 +83,11 @@ export interface Settings {
   /** Now Playing: what is drawn behind everything, and whether the cover background drifts slowly */
   npBg: NpBg;
   npBgMove: boolean;
+  /** speed of that drift (1 slow … 10 quick) and the amount of blur of the blurred cover (0 … 10) */
+  npBgSpeed: number;
+  npBgBlur: number;
+  /** the blurred cover of the playing song as the background of the whole window (opaque, no see-through material) */
+  uiCoverBg: boolean;
   npTab: NpTab;
   volume: number;
   muted: boolean;
@@ -130,6 +135,9 @@ export const defaultSettings: Settings = {
   npViz: 'capsules',
   npBg: 'glow',
   npBgMove: true,
+  npBgSpeed: 4,
+  npBgBlur: 3,
+  uiCoverBg: false,
   npTab: 'lyrics',
   volume: 0.8,
   muted: false,

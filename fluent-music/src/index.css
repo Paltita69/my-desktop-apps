@@ -648,10 +648,10 @@ html[data-material='liquid'] .glass-chip { border-radius: 999px !important; }
 
 /* Now Playing background made from the cover */
 .np-bg { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
-.np-bg-pan { position: absolute; inset: -7%; will-change: transform; }
-.np-bg-move .np-bg-pan { animation: np-bg-pan 70s ease-in-out infinite alternate; animation-play-state: paused; }
+.np-bg-pan { position: absolute; inset: -9%; will-change: transform; }
+.np-bg-move .np-bg-pan { animation: np-bg-pan var(--np-bg-dur, 17s) ease-in-out infinite alternate; animation-play-state: paused; }
 .np-playing .np-bg-move .np-bg-pan { animation-play-state: running; }
-@keyframes np-bg-pan { from { transform: translate3d(-3%, -2.5%, 0) scale(1); } to { transform: translate3d(3%, 2.5%, 0) scale(1.1); } }
+@keyframes np-bg-pan { from { transform: translate3d(-4%, -3%, 0) scale(1); } to { transform: translate3d(4%, 3%, 0) scale(1.14); } }
 @media (prefers-reduced-motion: reduce) { .np-bg-move .np-bg-pan { animation: none; } }
 .np-bg-img { display: block; width: 100%; height: 100%; object-fit: cover; animation: np-bg-in 700ms ease-out both; }
 @keyframes np-bg-in { from { opacity: 0; } }
@@ -676,3 +676,8 @@ html[data-material='liquid'].dark .fl-dialog {
   border-color: rgba(255, 255, 255, 0.24) !important;
   box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.34), inset 0 -1.5px 0 rgba(255, 255, 255, 0.06), 0 28px 70px rgba(0, 0, 0, 0.55) !important;
 }
+
+/* the blurred cover as the background of the whole window: opaque base (nothing of the desktop shows), a bit more dimmed for reading */
+.np-bg-base { position: absolute; inset: 0; background: rgb(var(--fl-surface)); }
+.ui-cover-bg { z-index: -2; }
+.ui-cover-bg .np-bg-dim { background: rgb(var(--fl-surface) / 0.4); }

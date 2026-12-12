@@ -11,8 +11,8 @@ import { engine } from '../lib/audio';
 import { fetchLyricsOnline, readLyrics, writeTextFile, type OnlineLyrics } from '../lib/tauri';
 import { activeLine, parseLyrics, type Lyrics } from '../lib/lrc';
 import { playClose, playOpen, prefersReducedMotion, type MorphTargets } from '../lib/morph';
-import type { NpBg, VizStyle } from '../lib/types';
-import { convertFileSrc } from '@tauri-apps/api/core';
+import type { VizStyle } from '../lib/types';
+import { CoverBackdrop } from './CoverBackdrop';
 
 /** Spectrum -> 0..1 level for band i of n (log-ish spread so the bass does not hog the whole width) */
 const band = (spec: Uint8Array, i: number, n: number) => spec[Math.min(spec.length - 1, Math.floor(Math.pow(i / n, 1.35) * spec.length * 0.8))] / 255;
@@ -390,45 +390,6 @@ export function Visualizer() {
   return <canvas ref={ref} className="w-full h-full" />;
 }
 
-/**
- * The cover as the background of the full-screen player.
- *  - blur: the cover is drawn once into a tiny canvas (with a small blur) and stretched by the browser, which gives a soft, smooth
- *    picture that costs nothing to repaint (no full-screen blur filter)
- *  - cover: the cover as it is, under a dim layer in the colour of the surface (so it gets darker in dark themes)
- * With `move` the picture drifts very slowly (a transform animation, so it runs on the GPU; paused while nothing plays).
- */
-function NpBackdrop({ cover, mode, move }: { cover?: string; mode: Exclude<NpBg, 'glow'>; move: boolean }) {
-  const cv = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    if (mode !== 'blur' || !cover) return;
-    let off = false;
-    const img = new Image();
-    img.onload = () => {
-      const c = cv.current;
-      const g = c?.getContext('2d');
-      if (off || !c || !g) return;
-      const S = c.width;
-      const side = Math.min(img.naturalWidth, img.naturalHeight);
-      g.clearRect(0, 0, S, S);
-      g.filter = 'blur(3px)';
-      g.drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, -4, -4, S + 8, S + 8);
-    };
-    img.src = convertFileSrc(cover);
-    return () => { off = true; };
-  }, [cover, mode]);
-  if (!cover) return null;
-  return (
-    <div className={`np-bg ${move ? 'np-bg-move' : ''}`} aria-hidden>
-      <div className="np-bg-pan">
-        {mode === 'blur'
-          ? <canvas key={cover} ref={cv} width={64} height={64} className="np-bg-img" />
-          : <img key={cover} src={convertFileSrc(cover)} alt="" draggable={false} className="np-bg-img" />}
-      </div>
-      <div className="np-bg-dim" />
-    </div>
-  );
-}
-
 /** − / + 0.1 s correction for the timing of the lyrics (saved per song) */
 function OffsetControl({ id }: { id: string }) {
   const ms = useStore((s) => s.lyricOffsets[id] ?? 0);
@@ -591,10 +552,6 @@ function LyricsPane() {
   );
 }
 
-function VizTab() {
-  return <div className="h-full px-8 pb-6 pt-2"><Visualizer /></div>;
-}
-
 export function NowPlaying({ open = true, onClosed }: { open?: boolean; onClosed?: () => void }) {
   const t = useCurrent();
   const rootRef = useRef<HTMLDivElement>(null);
@@ -633,6 +590,8 @@ export function NowPlaying({ open = true, onClosed }: { open?: boolean; onClosed
   const fx = useStore((s) => s.settings.npEffect);
   const bg = useStore((s) => s.settings.npBg);
   const bgMove = useStore((s) => s.settings.npBgMove);
+  const bgSpeed = useStore((s) => s.settings.npBgSpeed);
+  const bgBlur = useStore((s) => s.settings.npBgBlur);
   const split = useStore((s) => s.settings.npSplit);
   const gridRef = useRef<HTMLDivElement>(null);
   const clampSplit = (v: number) => Math.min(70, Math.max(30, Math.round(v * 10) / 10));
@@ -686,7 +645,7 @@ export function NowPlaying({ open = true, onClosed }: { open?: boolean; onClosed
   return (
     <div ref={rootRef} data-np-bg={bg} className={`np-root fixed inset-0 z-40 bg-surface overflow-clip flex flex-col ${playing ? 'np-playing' : ''}`} style={{ pointerEvents: open ? undefined : 'none' }}>
       {/* opaque base + a soft glow in the accent (which follows the cover): no full-screen blur to repaint */}
-      {bg !== 'glow' && <NpBackdrop cover={t.cover} mode={bg} move={bgMove} />}
+      {bg !== 'glow' && <CoverBackdrop cover={t.cover} mode={bg} move={bgMove} blur={bgBlur} speed={bgSpeed} />}
       <div className="absolute inset-0 pointer-events-none np-glow" />
       {fx && <div className="np-fx" aria-hidden><i /><i /><i /></div>}
       <div data-np data-tauri-drag-region className="relative h-12 shrink-0 flex items-center justify-between pl-2">
@@ -714,13 +673,14 @@ export function NowPlaying({ open = true, onClosed }: { open?: boolean; onClosed
           className={`np-handle hidden md:flex items-center justify-center cursor-col-resize focus-ring`}
           onPointerDown={dragStart} onKeyDown={handleKey} onDoubleClick={() => useStore.getState().updateSettings({ npSplit: 58 })}
         ><i /></div>
-        <div data-np className="np-panel min-h-0 min-w-0 flex flex-col rounded-2xl fl-card !shadow-none !bg-surface-container-low overflow-hidden">
-          <div className="p-4 flex justify-center shrink-0">
+        <div data-np className="np-panel relative min-h-0 min-w-0 flex flex-col rounded-2xl fl-card !shadow-none !bg-surface-container-low overflow-hidden">
+          {/* the visualizer takes the whole panel and the tabs float above it, so nothing is cut off at the top or the bottom */}
+          {tab === 'viz' && <div className="absolute inset-0"><Visualizer /></div>}
+          <div className="relative z-10 p-4 flex justify-center shrink-0">
             <Segmented value={tab} onChange={setTab} options={[{ value: 'lyrics', label: tr('tabLyrics'), icon: 'lyrics' }, { value: 'viz', label: tr('tabEffects'), icon: 'equalizer' }, { value: 'queue', label: tr('tabQueue'), icon: 'queue_music' }]} />
           </div>
-          <div className="flex-1 min-h-0">
+          <div className="relative flex-1 min-h-0">
             {tab === 'lyrics' && <LyricsPane />}
-            {tab === 'viz' && <VizTab />}
             {tab === 'queue' && <QueuePanel embedded />}
           </div>
         </div>

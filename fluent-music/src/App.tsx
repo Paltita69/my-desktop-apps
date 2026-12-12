@@ -12,6 +12,7 @@ import { PlayerBar } from './components/PlayerBar';
 import { QueuePanel } from './components/QueuePanel';
 import { MiniPlayer } from './components/MiniPlayer';
 import { ContextMenu, Icon, Logo, Snackbar } from './components/ui';
+import { CoverBackdrop } from './components/CoverBackdrop';
 import { GlobalTooltip } from './components/Tooltip';
 import { AlbumView, AlbumsView, ArtistView, ArtistsView, HomeView, LikedView, PlaylistView, PlaylistsView, RecentView, SearchView, SmartView, SongsView } from './views/Library';
 
@@ -117,6 +118,8 @@ export default function App() {
   const isPlaying = useStore((s) => s.isPlaying);
   const duration = useStore((s) => s.duration);
   const current = useCurrent();
+  const uiCoverBg = useStore((s) => s.settings.uiCoverBg);
+  const bgBlur = useStore((s) => s.settings.npBgBlur);
   // the window title (taskbar / Alt+Tab) shows what is playing
   useEffect(() => {
     win().setTitle(current ? `${current.title} — ${current.artist}` : 'Fluent Music').catch(() => undefined);
@@ -375,6 +378,7 @@ export default function App() {
     <div className="h-full relative">
     <div key={lang} className={`h-full flex flex-col text-on-surface relative isolate transition-opacity duration-[400ms] ease-out ${shown ? 'opacity-100' : 'opacity-0'}`}>
       <div className="material-bg" aria-hidden />
+      {uiCoverBg && current?.cover && <CoverBackdrop cover={current.cover} mode="blur" move={false} blur={bgBlur} speed={1} base className="ui-cover-bg" />}
       <div className="ambient" aria-hidden />
       <TitleBar />
       <div className="app-body flex-1 min-h-0 flex">
