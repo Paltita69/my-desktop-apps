@@ -57,8 +57,8 @@ export type Lang = 'auto' | 'en' | 'vi';
 export type RepeatMode = 'off' | 'all' | 'one';
 export type ThemeMode = 'system' | 'light' | 'dark';
 /** Windows 11 system backdrop material behind the window */
-export type BackdropKind = 'mica' | 'mica-alt' | 'acrylic' | 'smoke';
-export const BACKDROPS: BackdropKind[] = ['mica', 'mica-alt', 'acrylic', 'smoke'];
+export type BackdropKind = 'mica' | 'mica-alt' | 'acrylic' | 'liquid' | 'smoke';
+export const BACKDROPS: BackdropKind[] = ['mica', 'mica-alt', 'acrylic', 'liquid', 'smoke'];
 /** Text size: scales every font in the app */
 export type TextSize = 'small' | 'medium' | 'large';
 export const TEXT_SCALE: Record<TextSize, number> = { small: 0.92, medium: 1, large: 1.12 };

@@ -139,6 +139,7 @@ function MaterialPreview({ kind }: { kind: BackdropKind }) {
       {kind === 'mica' && <span className="absolute left-[7%] right-0 top-[11%] bottom-0 rounded-tl-lg bg-[#2b2b2b]/75 dark:bg-[#202020]/80 border border-white/10 overflow-hidden"><span className="absolute inset-x-0 top-0 h-3 bg-black/20" />{text}</span>}
       {kind === 'mica-alt' && <span className="absolute left-[7%] right-[7%] top-[11%] bottom-0 rounded-t-lg bg-[#2b2b2b]/85 border border-white/10 shadow-md overflow-hidden"><span className="absolute inset-x-0 top-0 h-3 bg-black/35" />{text}<span className="absolute inset-0 -z-10 bg-black/30" /></span>}
       {kind === 'acrylic' && <>{blobs}<span className="absolute left-[7%] right-0 top-[11%] bottom-0 rounded-tl-lg bg-white/15 backdrop-blur-[3px] border border-white/30 overflow-hidden"><span className="absolute inset-x-0 top-0 h-3 bg-white/10" />{text}</span></>}
+      {kind === 'liquid' && <>{blobs}<span className="absolute left-[7%] right-[7%] top-[14%] bottom-[10%] rounded-2xl bg-gradient-to-br from-white/45 to-white/10 backdrop-blur-[3px] border border-white/60 shadow-[inset_0_1.5px_0_rgba(255,255,255,.8)] overflow-hidden">{text}</span></>}
       {kind === 'smoke' && <span className="absolute left-[14%] right-[14%] top-[18%] bottom-[16%] rounded-lg bg-[#2a2a2a]/95 border border-white/10 shadow-[0_8px_18px_rgba(0,0,0,.5)] overflow-hidden">{text}</span>}
     </span>
   );
@@ -151,9 +152,9 @@ function BackdropRow() {
   const update = useStore((st) => st.updateSettings);
   const [support, setSupport] = useState<BackdropSupport | null>(null);
   useEffect(() => { void backdropSupport().then(setSupport); }, []);
-  const names: Record<BackdropKind, string> = { mica: tr('backdropMica'), 'mica-alt': tr('backdropMicaAlt'), acrylic: tr('backdropAcrylic'), smoke: tr('backdropSmoke') };
-  const hints: Record<BackdropKind, string> = { mica: tr('backdropHintMica'), 'mica-alt': tr('backdropHintMicaAlt'), acrylic: tr('backdropHintAcrylic'), smoke: tr('backdropHintSmoke') };
-  const ok = (k: BackdropKind) => !support || (k === 'mica' ? support.mica : k === 'mica-alt' ? support.micaAlt : k === 'acrylic' ? support.acrylic || support.blur : true);
+  const names: Record<BackdropKind, string> = { mica: tr('backdropMica'), 'mica-alt': tr('backdropMicaAlt'), acrylic: tr('backdropAcrylic'), liquid: tr('backdropLiquid'), smoke: tr('backdropSmoke') };
+  const hints: Record<BackdropKind, string> = { mica: tr('backdropHintMica'), 'mica-alt': tr('backdropHintMicaAlt'), acrylic: tr('backdropHintAcrylic'), liquid: tr('backdropHintLiquid'), smoke: tr('backdropHintSmoke') };
+  const ok = (k: BackdropKind) => !support || (k === 'mica' ? support.mica : k === 'mica-alt' ? support.micaAlt : k === 'acrylic' || k === 'liquid' ? support.acrylic || support.blur : true);
   const note = applied === 'none'
     ? tr('backdropFallback', { kind: names[kind] })
     : kind === 'mica-alt' && applied === 'mica' ? `${tr('backdropFallback', { kind: names[kind] }).split('.')[0]}. ${tr('backdropAppliedAs', { kind: names.mica })}` : '';

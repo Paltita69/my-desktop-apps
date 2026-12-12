@@ -135,7 +135,7 @@ pub struct Prefs {
     /// "remember" = restore the last window size/position, "maximized" = always open maximized
     #[serde(default = "default_start_mode")]
     pub start_mode: String,
-    /// Window material: "mica" | "mica-alt" | "acrylic" | "smoke" (applied before the window is first shown)
+    /// Window material: "mica" | "mica-alt" | "acrylic" | "liquid" | "smoke" (applied before the window is first shown)
     #[serde(default = "default_backdrop")]
     pub backdrop: String,
     /// Whether the app is currently in dark mode (Mica / Acrylic need to know)
@@ -152,8 +152,9 @@ fn normalize_backdrop(kind: &str) -> &'static str {
         "acrylic" => "acrylic",
         "mica-alt" => "mica-alt",
         "smoke" => "smoke",
-        // removed materials: Acrylic is the closest
-        "frosted" | "liquid" => "acrylic",
+        "liquid" => "liquid",
+        // removed material: Acrylic is the closest
+        "frosted" => "acrylic",
         _ => "mica",
     }
 }
@@ -164,6 +165,7 @@ fn backdrop_chain(kind: &str) -> &'static [&'static str] {
     match normalize_backdrop(kind) {
         "mica-alt" => &["mica-alt", "mica"],
         "acrylic" => &["acrylic", "blur"],
+        "liquid" => &["acrylic", "blur"],
         "smoke" => &[],
         _ => &["mica"],
     }
@@ -221,8 +223,9 @@ pub fn apply_backdrop(w: &tauri::WebviewWindow, kind: &str, dark: bool) -> Strin
     let _ = v::clear_blur(w);
     let kind = normalize_backdrop(kind);
     let base: (u8, u8, u8) = if dark { (32, 32, 32) } else { (243, 243, 243) };
-    // how much of the base colour is laid over the blur (a light frost for Acrylic)
-    let tint: (u8, u8, u8, u8) = (base.0, base.1, base.2, 150);
+    // how much of the base colour is laid over the blur: a light frost for Acrylic, almost none for Liquid Glass
+    let alpha: u8 = if kind == "liquid" { 40 } else { 150 };
+    let tint: (u8, u8, u8, u8) = (base.0, base.1, base.2, alpha);
     if kind == "smoke" {
         return "smoke".to_string();
     }

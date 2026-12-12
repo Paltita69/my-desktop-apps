@@ -323,7 +323,7 @@ export function NowPlaying({ open = true, onClosed }: { open?: boolean; onClosed
   const st = useStore.getState();
   if (!t) return null;
   return (
-    <div ref={rootRef} className="fixed inset-0 z-40 bg-surface overflow-clip flex flex-col" style={{ pointerEvents: open ? undefined : 'none' }}>
+    <div ref={rootRef} className="np-root fixed inset-0 z-40 bg-surface overflow-clip flex flex-col" style={{ pointerEvents: open ? undefined : 'none' }}>
       {/* opaque base + a soft glow in the accent (which follows the cover): no full-screen blur to repaint */}
       <div className="absolute inset-0 pointer-events-none np-glow" />
       <div data-np data-tauri-drag-region className="relative h-12 shrink-0 flex items-center justify-between pl-2">
@@ -333,7 +333,7 @@ export function NowPlaying({ open = true, onClosed }: { open?: boolean; onClosed
       </div>
       <div className="relative flex-1 min-h-0 grid grid-cols-1 md:grid-cols-[minmax(340px,5fr)_6fr] gap-8 px-10 pb-8">
         <div className="flex flex-col items-center justify-center min-h-0 gap-5">
-          <div ref={coverRef} className="w-[min(46vh,100%)] aspect-square max-w-[440px]"><Cover key={t.id} track={t} eager className={`cover-in w-full h-full rounded-2xl shadow-2xl transition-transform duration-slower ease-decel ${playing ? '' : 'scale-95'}`} iconSize={96} /></div>
+          <div ref={coverRef} className="w-[min(46vh,100%)] aspect-square max-w-[440px]"><Cover key={t.id} track={t} eager className={`np-cover cover-in w-full h-full rounded-2xl shadow-2xl transition-transform duration-slower ease-decel ${playing ? '' : 'scale-95'}`} iconSize={96} /></div>
           <div data-np className="w-full max-w-[440px]">
             <div className="flex items-center gap-2">
               <div className="min-w-0 flex-1">
@@ -346,7 +346,7 @@ export function NowPlaying({ open = true, onClosed }: { open?: boolean; onClosed
             <div className="flex justify-center mt-2"><TransportControls size="lg" /></div>
           </div>
         </div>
-        <div data-np className="min-h-0 flex flex-col rounded-2xl fl-card !shadow-none !bg-surface-container-low overflow-hidden">
+        <div data-np className="np-panel min-h-0 flex flex-col rounded-2xl fl-card !shadow-none !bg-surface-container-low overflow-hidden">
           <div className="p-4 flex justify-center shrink-0">
             <Segmented value={tab} onChange={setTab} options={[{ value: 'lyrics', label: tr('tabLyrics'), icon: 'lyrics' }, { value: 'viz', label: tr('tabEffects'), icon: 'equalizer' }, { value: 'queue', label: tr('tabQueue'), icon: 'queue_music' }]} />
           </div>
