@@ -72,7 +72,8 @@ export const setMediaKeys = (enabled: boolean) => invoke<void>('set_media_keys',
 export const setGlobalHotkeys = (enabled: boolean) => invoke<boolean>('set_global_hotkeys', { enabled }).catch(() => false);
 export const watchFolders = (paths: string[], enabled: boolean) => invoke<void>('watch_folders', { paths, enabled }).catch(() => undefined);
 
-export interface TagEdit { title: string; artist: string; album: string; albumArtist: string; genre: string; year: number; trackNo: number; coverPath?: string; removeCover?: boolean }
+export interface TagEdit { title: string; artist: string; album: string; albumArtist: string; genre: string; year: number; trackNo: number; coverData?: string; removeCover?: boolean }
+export const readFileBase64 = (path: string) => invoke<string>('read_file_base64', { path });
 export const writeTags = (path: string, edit: TagEdit) => invoke<Track>('write_tags', { path, edit });
 
 export interface ListenMeta { title: string; artist: string; album: string; duration: number; listened_at?: number }

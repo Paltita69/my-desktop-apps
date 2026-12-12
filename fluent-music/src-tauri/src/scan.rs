@@ -420,9 +420,9 @@ pub struct TagEdit {
     pub genre: String,
     pub year: u32,
     pub track_no: u32,
-    /// image file to embed as the front cover
+    /// base64 of a JPEG / PNG to embed as the front cover
     #[serde(default)]
-    pub cover_path: Option<String>,
+    pub cover_data: Option<String>,
     /// remove the embedded front cover
     #[serde(default)]
     pub remove_cover: bool,
@@ -461,8 +461,8 @@ pub async fn write_tags(app: AppHandle, path: String, edit: TagEdit) -> Result<T
             if edit.remove_cover {
                 tag.remove_picture_type(PictureType::CoverFront);
             }
-            if let Some(cp) = edit.cover_path.as_ref().filter(|s| !s.trim().is_empty()) {
-                let bytes = fs::read(cp).map_err(|e| e.to_string())?;
+            if let Some(b64) = edit.cover_data.as_ref().filter(|s| !s.is_empty()) {
+                let bytes = STANDARD.decode(b64.as_bytes()).map_err(|_| "Invalid image data".to_string())?;
                 let mut cur = std::io::Cursor::new(bytes);
                 let mut pic = Picture::from_reader(&mut cur).map_err(|_| "Not a valid image (use JPG or PNG)".to_string())?;
                 pic.set_pic_type(PictureType::CoverFront);
@@ -477,6 +477,26 @@ pub async fn write_tags(app: AppHandle, path: String, edit: TagEdit) -> Result<T
         let path_str = p.to_string_lossy().to_string();
         let id = track_id(&path_str);
         read_track(&p, path_str, id, m.len(), mtime(&m), &cover_dir).ok_or_else(|| "Could not read the file again".to_string())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Read an image the user picked in the cover editor as base64 (the web view decodes it, so WebP and others work too)
+#[tauri::command]
+pub async fn read_file_base64(path: String) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || -> Result<String, String> {
+        let p = PathBuf::from(&path);
+        let ext = p.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
+        if !matches!(ext.as_str(), "jpg" | "jpeg" | "png" | "webp") {
+            return Err("Not an image".to_string());
+        }
+        let meta = fs::metadata(&p).map_err(|e| e.to_string())?;
+        if meta.len() > 40 * 1024 * 1024 {
+            return Err("The image is too big".to_string());
+        }
+        let bytes = fs::read(&p).map_err(|e| e.to_string())?;
+        Ok(STANDARD.encode(bytes))
     })
     .await
     .map_err(|e| e.to_string())?

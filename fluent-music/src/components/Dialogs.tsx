@@ -2,8 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { tr, type Key } from '../lib/i18n';
 import { Button, Chip, Icon, IconButton, Modal, Segmented, Select, Slider, Switch } from './ui';
 import { Cover } from './Cover';
-import { convertFileSrc } from '@tauri-apps/api/core';
-import { allowPaths, pickOne } from '../lib/tauri';
+import { pickOne } from '../lib/tauri';
+import { coverFromBlob, coverFromClipboardApi, coverFromFile, type PickedCover } from '../lib/coverImage';
 import { useStore } from '../lib/store';
 import { EQ_LABELS, EQ_PRESETS, engine } from '../lib/audio';
 import { fmtSize, fmtTime } from '../lib/utils';
@@ -92,21 +92,41 @@ function EditTagsDialog({ id, onClose }: { id: string; onClose: () => void }) {
     albumArtist: t?.albumArtist ?? '', genre: t?.genre ?? '', year: t?.year ? String(t.year) : '', trackNo: t?.trackNo ? String(t.trackNo) : '',
   }));
   const [busy, setBusy] = useState(false);
-  // a new cover picked from disk (previewed here, written together with the other tags) or a request to drop the current one
-  const [newCover, setNewCover] = useState<string | null>(null);
+  // a new cover (from a file or the clipboard; previewed here and written together with the other tags) or a request to drop the current one
+  const [newCover, setNewCover] = useState<PickedCover | null>(null);
   const [dropCover, setDropCover] = useState(false);
+  const takeCover = async (task: Promise<PickedCover | null>) => {
+    try {
+      const c = await task;
+      if (!c) { useStore.getState().showToast(tr('coverPasteNone'), undefined, undefined, 'error'); return; }
+      setNewCover(c);
+      setDropCover(false);
+    } catch {
+      useStore.getState().showToast(tr('coverFailed'), undefined, undefined, 'error');
+    }
+  };
+  // Ctrl+V with an image on the clipboard (a text paste into a field is left alone)
+  useEffect(() => {
+    const on = (e: ClipboardEvent) => {
+      const items = Array.from(e.clipboardData?.items ?? []);
+      const img = items.find((i) => i.kind === 'file' && i.type.startsWith('image/'));
+      const file = img?.getAsFile();
+      if (!file || items.some((i) => i.type === 'text/plain')) return;
+      e.preventDefault();
+      void takeCover(coverFromBlob(file));
+    };
+    document.addEventListener('paste', on);
+    return () => document.removeEventListener('paste', on);
+  }, []);
   if (!t) return null;
   const pickCover = async () => {
-    const p = await pickOne(['jpg', 'jpeg', 'png'], tr('coverImages'));
-    if (!p) return;
-    await allowPaths([p]);
-    setNewCover(p);
-    setDropCover(false);
+    const p = await pickOne(['jpg', 'jpeg', 'png', 'webp'], tr('coverImages'));
+    if (p) await takeCover(coverFromFile(p));
   };
   const set = (k: keyof typeof f) => (v: string) => setF((p) => ({ ...p, [k]: v }));
   const save = async () => {
     setBusy(true);
-    const ok = await editTags(id, { ...f, year: parseInt(f.year, 10) || 0, trackNo: parseInt(f.trackNo, 10) || 0, coverPath: newCover ?? undefined, removeCover: dropCover });
+    const ok = await editTags(id, { ...f, year: parseInt(f.year, 10) || 0, trackNo: parseInt(f.trackNo, 10) || 0, coverData: newCover?.b64, removeCover: dropCover });
     setBusy(false);
     if (ok) onClose();
   };
@@ -116,14 +136,16 @@ function EditTagsDialog({ id, onClose }: { id: string; onClose: () => void }) {
       actions={<><Button variant="tonal" icon="close" onClick={onClose} disabled={busy}>{tr('cancel')}</Button><Button icon="save" onClick={save} disabled={busy || !f.title.trim()}>{busy ? tr('lyricsSearching') : tr('saveTags')}</Button></>}
     >
       <div className="flex gap-4 mb-5 items-center">
-        {newCover ? <img src={convertFileSrc(newCover)} alt="" className="w-20 h-20 rounded-2xl shrink-0 object-cover" /> : dropCover ? <div className="w-20 h-20 rounded-2xl shrink-0 bg-secondary-container text-on-secondary-container flex items-center justify-center"><Icon name="music_note" size={36} fill /></div> : <Cover track={t} eager className="w-20 h-20 rounded-2xl shrink-0" iconSize={36} />}
+        {newCover ? <img src={`data:${newCover.mime};base64,${newCover.b64}`} alt="" className="w-20 h-20 rounded-2xl shrink-0 object-cover" /> : dropCover ? <div className="w-20 h-20 rounded-2xl shrink-0 bg-secondary-container text-on-secondary-container flex items-center justify-center"><Icon name="music_note" size={36} fill /></div> : <Cover track={t} eager className="w-20 h-20 rounded-2xl shrink-0" iconSize={36} />}
         <div className="min-w-0">
           <div className="text-title-md truncate">{t.title}</div>
           <div className="text-body-sm text-on-surface-variant break-all line-clamp-2">{t.path}</div>
           <div className="flex gap-2 mt-2 flex-wrap">
             <Button variant="tonal" icon="image" onClick={pickCover} disabled={busy}>{tr('changeCover')}</Button>
+            <Button variant="tonal" icon="content_paste" onClick={() => void takeCover(coverFromClipboardApi())} disabled={busy}>{tr('pasteCover')}</Button>
             {(t.hasCover || newCover) && !dropCover && <Button variant="tonal" icon="hide_image" onClick={() => { setNewCover(null); setDropCover(true); }} disabled={busy}>{tr('removeCover')}</Button>}
           </div>
+          <div className="text-body-sm text-on-surface-variant mt-1">{tr('coverPasteHint')}</div>
         </div>
       </div>
       <div className="grid grid-cols-2 gap-x-3 gap-y-4 pt-1">

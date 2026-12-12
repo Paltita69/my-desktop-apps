@@ -11,7 +11,7 @@ import { NavDrawer } from './components/NavDrawer';
 import { PlayerBar } from './components/PlayerBar';
 import { QueuePanel } from './components/QueuePanel';
 import { MiniPlayer } from './components/MiniPlayer';
-import { ContextMenu, Icon, Snackbar } from './components/ui';
+import { ContextMenu, Icon, Logo, Snackbar } from './components/ui';
 import { GlobalTooltip } from './components/Tooltip';
 import { AlbumView, AlbumsView, ArtistView, ArtistsView, HomeView, LikedView, PlaylistView, PlaylistsView, RecentView, SearchView, SmartView, SongsView } from './views/Library';
 
@@ -27,7 +27,7 @@ import { engine } from './lib/audio';
 import { applyBackdropAttr, applyTextSize, applyTheme, isDarkMode, setForceDark, setNativeAccent, systemAccentHex, tweenTheme } from './lib/theme';
 import { runThemeTransition } from './lib/themeTransition';
 import { seedFromCover } from './lib/cover';
-import { appReady, launchArgs, setBackdrop, setCloseToTray, systemAccent } from './lib/tauri';
+import { launchArgs, setBackdrop, setCloseToTray, systemAccent } from './lib/tauri';
 import { enterMini, exitMini, win } from './lib/window';
 import { comboFromEvent, matchAction } from './lib/keymap';
 
@@ -60,14 +60,32 @@ export default function App() {
   const themeApplied = useRef(false);
   const lastKey = useRef('');
   const ready = useStore((s) => s.ready);
-  // the backend keeps the window hidden until the real interface (not a loading screen) has painted: library loaded, fonts ready
+  // Start-up: the window opens on the logo alone. Once the library is loaded the real interface is drawn behind it (invisible),
+  // fonts and the pictures on screen are given a moment to load, and only then the logo fades into a finished interface.
+  const [shown, setShown] = useState(false);
+  const [splashGone, setSplashGone] = useState(false);
   useEffect(() => {
     if (!ready) return;
     let off = false;
-    const fonts = document.fonts?.ready ?? Promise.resolve();
-    void Promise.race([fonts, new Promise((r) => window.setTimeout(r, 600))]).then(() => {
-      if (!off) requestAnimationFrame(() => requestAnimationFrame(() => void appReady()));
-    });
+    const wait = (ms: number) => new Promise<void>((r) => window.setTimeout(r, ms));
+    const inView = (i: HTMLImageElement) => {
+      const r = i.getBoundingClientRect();
+      return r.width > 0 && r.bottom > 0 && r.top < window.innerHeight && r.right > 0 && r.left < window.innerWidth;
+    };
+    void (async () => {
+      await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
+      await Promise.race([document.fonts?.ready ?? Promise.resolve(), wait(600)]);
+      const t0 = performance.now();
+      let calm = 0; // consecutive checks with every visible picture loaded
+      while (!off && performance.now() - t0 < 1400 && calm < 4) {
+        calm = Array.from(document.images).filter(inView).every((i) => i.complete) ? calm + 1 : 0;
+        await wait(50);
+      }
+      if (off) return;
+      setShown(true);
+      await wait(420);
+      if (!off) setSplashGone(true);
+    })();
     return () => { off = true; };
   }, [ready]);
   const settings = useStore((s) => s.settings);
@@ -331,12 +349,19 @@ export default function App() {
     return () => window.removeEventListener('contextmenu', h);
   }, []);
 
-  if (!ready) return <div className="h-full" />;
+  const splash = splashGone ? null : (
+    <div key="splash" className={`absolute inset-0 z-[100] flex items-center justify-center pointer-events-none transition-opacity duration-[400ms] ease-out ${shown ? 'opacity-0' : 'opacity-100'}`}>
+      <Logo size={96} />
+    </div>
+  );
+
+  if (!ready) return <div className="h-full relative">{splash}</div>;
 
   if (mini) return (<div key={lang} className="h-full"><MiniPlayer /><ContextMenu /><Snackbar /><GlobalTooltip /></div>);
 
   return (
-    <div key={lang} className={`h-full flex flex-col text-on-surface relative isolate`}>
+    <div className="h-full relative">
+    <div key={lang} className={`h-full flex flex-col text-on-surface relative isolate transition-opacity duration-[400ms] ease-out ${shown ? 'opacity-100' : 'opacity-0'}`}>
       <div className="material-bg" aria-hidden />
       <div className="ambient" aria-hidden />
       <TitleBar />
@@ -368,6 +393,8 @@ export default function App() {
           </div>
         </div>
       )}
+    </div>
+    {splash}
     </div>
   );
 }

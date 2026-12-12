@@ -168,6 +168,7 @@ pub fn run() {
             scan::find_removed,
             scan::get_music_dir,
             scan::write_tags,
+            scan::read_file_base64,
             state::load_state,
             state::save_state,
             state::is_dir,
