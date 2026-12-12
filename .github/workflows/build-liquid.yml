@@ -1,0 +1,32 @@
+name: Build Fluent Music (Windows installer)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: fluent-music
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: fluent-music/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: fluent-music/pnpm-lock.yaml
+      - uses: swatinem/rust-cache@v2
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm dist
+      - run: pnpm portable
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Fluent-Music-Liquid-Glass
+          path: |
+            fluent-music/download/Fluent-Music_*_x64-setup.exe
+            fluent-music/download/Fluent-Music_*_x64-portable.zip
