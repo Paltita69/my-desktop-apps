@@ -102,6 +102,8 @@ const en = {
   scFullscreen: 'Full screen',
   opaque: 'Opaque window',
   opaqueDesc: 'No see-through: the apps behind the window are not visible. The style stays the same.',
+  seekPreview: 'Preview on the time bar',
+  seekPreviewDesc: 'Shows a small picture of the video when you hover the time bar.',
 };
 
 export type Key = keyof typeof en;
@@ -199,6 +201,8 @@ const vi: Record<Key, string> = {
   scFullscreen: 'Toàn màn hình',
   opaque: 'Cửa sổ đục',
   opaqueDesc: 'Không trong suốt: không thấy các ứng dụng phía sau cửa sổ. Kiểu giao diện giữ nguyên.',
+  seekPreview: 'Xem trước trên thanh thời gian',
+  seekPreviewDesc: 'Hiện ảnh nhỏ của video khi rê chuột lên thanh thời gian.',
 };
 
 const es: Record<Key, string> = {
@@ -470,6 +474,8 @@ const es: Record<Key, string> = {
   scFullscreen: 'Pantalla completa',
   opaque: 'Ventana opaca',
   opaqueDesc: 'Sin transparencia: no se ven las aplicaciones que hay detrás de la ventana. El estilo se mantiene.',
+  seekPreview: 'Vista previa en la barra de tiempo',
+  seekPreviewDesc: 'Muestra una imagen pequeña del video al pasar el mouse por la barra de tiempo.',
 };
 
 const dicts = { en, vi, es };

@@ -105,7 +105,7 @@ function LibraryRow({ f, i, onPlay }: { f: VideoFile; i: number; onPlay: () => v
 
 const GRID = 'grid gap-1 px-6 [grid-template-columns:repeat(auto-fill,minmax(220px,1fr))]';
 /** Every toolbar button shares the same height and width so rows line up */
-const BTN = 'w-[148px] justify-center';
+const BTN = 'min-w-[148px] shrink-0 justify-center whitespace-nowrap'; // grows with its text ("Fecha de modificación" is longer than the English labels)
 
 function LibraryTab() {
   const t = useT();

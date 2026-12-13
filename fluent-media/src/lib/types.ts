@@ -73,6 +73,8 @@ export interface Settings {
   motion: 'system' | 'on' | 'off';
   /** no see-through window: the apps behind it are not visible (the style stays the same) */
   opaque: boolean;
+  /** small picture of the video above the time bar when hovering it */
+  seekPreview: boolean;
   sidebarCollapsed: boolean;
   resume: boolean;
   autoQueue: boolean;
@@ -101,6 +103,7 @@ export const defaultSettings: Settings = {
   backdrop: 'mica',
   motion: 'system',
   opaque: false,
+  seekPreview: true,
   sidebarCollapsed: false,
   resume: true,
   autoQueue: true,

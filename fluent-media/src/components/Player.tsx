@@ -17,6 +17,8 @@ export function Player() {
   const showQueue = useStore((s) => s.showQueue);
   const mini = useStore((s) => s.mini);
   const liquid = useStore((s) => s.settings.backdrop === 'liquid');
+  // very high bitrate video: the blur behind the bar is dropped (it would have to be redone for every frame of a heavy picture)
+  const heavyVideo = useStore((s) => { const c = s.queue[s.index]; return !!c && s.duration > 0 && (c.size * 8) / s.duration > 25_000_000; });
   // leaving the player (back to the library, closing the video) also leaves full screen
   useEffect(() => () => { if (useStore.getState().fullscreen) void useStore.getState().toggleFullscreen(); }, []);
   const blocked = useStore((s) => !!s.dialog || !!s.menu);
@@ -70,7 +72,7 @@ export function Player() {
           // Liquid Glass: a floating glass pill; only the pill takes clicks, the rest of the strip lets them through to the video
           <div className={`absolute bottom-0 inset-x-0 px-6 pb-5 pt-10 pointer-events-none transition-opacity duration-300 ${show ? 'opacity-100' : 'opacity-0'}`}>
             <div
-              className={`lg-bar mx-auto max-w-[1040px] ${show ? 'pointer-events-auto' : 'pointer-events-none'}`}
+              className={`lg-bar ${heavyVideo ? 'lg-lite' : ''} mx-auto max-w-[1040px] ${show ? 'pointer-events-auto' : 'pointer-events-none'}`}
               onMouseEnter={() => (overUi.current = true)} onMouseLeave={() => (overUi.current = false)}
               onPointerDown={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}
             >

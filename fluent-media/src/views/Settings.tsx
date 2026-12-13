@@ -263,6 +263,7 @@ function Playback() {
   const update = useStore((x) => x.updateSettings);
   return (
     <Group>
+      <Row icon="movie" title={t('seekPreview')} desc={t('seekPreviewDesc')}><Switch checked={s.seekPreview} onChange={(v) => update({ seekPreview: v })} /></Row>
       <Row icon="schedule" title={t('resumePlayback')} desc={t('resumePlaybackDesc')}><Switch checked={s.resume} onChange={(v) => update({ resume: v })} /></Row>
       <Row icon="playlist_play" title={t('autoQueue')} desc={t('autoQueueDesc')}><Switch checked={s.autoQueue} onChange={(v) => update({ autoQueue: v })} /></Row>
       <Row icon="forward_10" title={t('seekStep')}>

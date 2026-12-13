@@ -26,7 +26,8 @@ export function SeekBar() {
   const [previewOn, setPreviewOn] = useState(false);
   // a second decoder on a very high bitrate file (4K / HEVC / 10-bit) would steal the decoder from playback:
   // above ~25 Mbps the bar shows only the time tooltip
-  const heavy = !!cur && duration > 0 && (cur.size * 8) / duration > 25_000_000;
+  const previewEnabled = useStore((s) => s.settings.seekPreview);
+  const heavy = !previewEnabled || (!!cur && duration > 0 && (cur.size * 8) / duration > 25_000_000);
   const scrubRef = useRef<number | null>(null);
   const seekTimer = useRef<number>();
   const offTimer = useRef<number>();
@@ -109,11 +110,12 @@ export function SeekBar() {
     if (scrub !== null) setScrub(h.t);
     window.clearTimeout(offTimer.current);
     if (!heavy && !previewOn && scrub === null && !hoverTimer.current) hoverTimer.current = window.setTimeout(() => { hoverTimer.current = undefined; setPreviewOn(true); }, 280);
-    // the preview follows the pointer: the wanted time is remembered and the (single) preview decoder is asked for it at most
-    // about ten times a second; it never runs while dragging, and it waits while the main video itself is seeking
+    // the picture changes only once the pointer has rested a moment (220 ms), not on every movement; it never runs while dragging,
+    // and it waits while the main video itself is seeking
     if (scrub !== null) return;
     wantT.current = h.t;
-    if (!seekTimer.current) seekTimer.current = window.setTimeout(() => { seekTimer.current = undefined; seekPreview(); }, 90);
+    window.clearTimeout(seekTimer.current);
+    seekTimer.current = window.setTimeout(() => { seekTimer.current = undefined; seekPreview(); }, 220);
   };
 
   const onLeave = () => {
@@ -148,7 +150,7 @@ export function SeekBar() {
     >
       {previewOn && !heavy && <video
         ref={prev} muted preload="auto" crossOrigin="anonymous" className="absolute w-px h-px opacity-0 pointer-events-none"
-        onLoadedMetadata={seekPreview} onSeeked={() => { drawPreview(); seekPreview(); }} onLoadedData={() => { drawPreview(); seekPreview(); }}
+        onLoadedMetadata={seekPreview} onSeeked={drawPreview} onLoadedData={() => { drawPreview(); seekPreview(); }}
       />}
       <div className="relative w-full h-1 rounded-full bg-white/30">
         <div ref={buf} className="absolute inset-y-0 left-0 rounded-full bg-white/35" />
