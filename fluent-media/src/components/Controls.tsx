@@ -38,7 +38,7 @@ function TimeLabel() {
   return <span className="text-body tabular-nums text-white/90 whitespace-nowrap"><span ref={ref}>0:00</span> / {fmtTime(duration)}</span>;
 }
 
-export function Controls({ compact }: { compact?: boolean }) {
+export function Controls({ compact, glass }: { compact?: boolean; glass?: boolean }) {
   const t = useT();
   const st = useStore.getState();
   const playing = useStore((s) => s.playing);
@@ -92,7 +92,7 @@ export function Controls({ compact }: { compact?: boolean }) {
   }
 
   return (
-    <div className="px-5 pb-4">
+    <div className={glass ? 'px-4 pt-2 pb-3' : 'px-5 pb-4'}>
       <SeekBar />
       <div className="flex items-center gap-1 mt-0.5">
         <IconButton icon={playing ? 'pause' : 'play_arrow'} fill variant="filled" size="md" className="mr-1" onClick={st.togglePlay} title={`${t('playPause')} (Space)`} />

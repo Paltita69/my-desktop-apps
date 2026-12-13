@@ -80,6 +80,7 @@ function Tile({ on, onClick, children, className = '' }: { on: boolean; onClick:
 const PREVIEW: Record<Backdrop, { light: [string, string]; dark: [string, string]; blur: string; glow?: boolean }> = {
   mica: { light: ['rgb(243 243 243 / .84)', 'rgb(255 255 255 / .5)'], dark: ['rgb(40 40 40 / .84)', 'rgb(70 70 70 / .3)'], blur: 'blur(18px)' },
   'mica-alt': { light: ['rgb(228 228 228 / .96)', 'rgb(255 255 255 / .85)'], dark: ['rgb(14 14 14 / .96)', 'rgb(40 40 40 / .8)'], blur: 'blur(22px)' },
+  liquid: { light: ['rgb(255 255 255 / .22)', 'rgb(255 255 255 / .34)'], dark: ['rgb(24 26 36 / .3)', 'rgb(255 255 255 / .09)'], blur: 'blur(4px) saturate(1.6)', glow: true },
   acrylic: { light: ['rgb(243 243 243 / .42)', 'rgb(255 255 255 / .3)'], dark: ['rgb(32 32 32 / .45)', 'rgb(255 255 255 / .05)'], blur: 'blur(6px) saturate(1.5)', glow: true },
 };
 
@@ -109,13 +110,14 @@ function BackdropSection() {
     { id: 'mica', title: 'backdropMica', desc: 'backdropMicaDesc' },
     { id: 'acrylic', title: 'backdropAcrylic', desc: 'backdropAcrylicDesc' },
     { id: 'mica-alt', title: 'backdropMicaAlt', desc: 'backdropMicaAltDesc' },
+    { id: 'liquid', title: 'backdropLiquid', desc: 'backdropLiquidDesc' },
   ];
   const label = (k: Backdrop) => t(opts.find((o) => o.id === k)!.title);
   return (
     <div className={cardBase}>
       <div className="flex items-center gap-4 px-4 pt-3 pb-3 min-h-[60px]"><Heading icon="paint" title={t('backdrop')} desc={t('backdropDesc')} /></div>
       <div className="px-4 pb-4 space-y-3">
-        <div className="grid grid-cols-3 gap-3" role="radiogroup" aria-label={t('backdrop')}>
+        <div className="grid grid-cols-2 xl:grid-cols-4 gap-3" role="radiogroup" aria-label={t('backdrop')}>
           {opts.map((o) => (
             <Tile key={o.id} on={kind === o.id} onClick={() => update({ backdrop: o.id })}>
               <BackdropPreview kind={o.id} dark={dark} />
@@ -207,13 +209,17 @@ function ColorSection() {
 function Appearance() {
   const t = useT();
   const language = useStore((x) => x.settings.language);
+  const motion = useStore((x) => x.settings.motion);
   const mode = useStore((x) => x.settings.themeMode);
   const update = useStore((x) => x.updateSettings);
   return (
     <>
       <Group>
         <Row icon="language" title={t('language')}>
-          <Segmented value={language} onChange={(v) => update({ language: v })} options={[{ value: 'en', label: 'English' }, { value: 'vi', label: 'Tiếng Việt' }, { value: 'auto', label: t('langSystem') }]} />
+          <Segmented value={language} onChange={(v) => update({ language: v })} options={[{ value: 'en', label: 'English' }, { value: 'vi', label: 'Tiếng Việt' }, { value: 'es', label: 'Español' }, { value: 'auto', label: t('langSystem') }]} />
+        </Row>
+        <Row icon="auto_awesome" title={t('motion')} desc={t('motionDesc')}>
+          <Segmented value={motion} onChange={(v) => update({ motion: v })} options={[{ value: 'system', label: t('langSystem') }, { value: 'on', label: t('motionOn') }, { value: 'off', label: t('motionOff') }]} />
         </Row>
         <Row icon="dark_mode" title={t('theme')}>
           <Segmented value={mode} onChange={(v) => update({ themeMode: v })} options={[{ value: 'system', label: t('themeSystem'), icon: 'brightness_auto' }, { value: 'light', label: t('themeLight'), icon: 'light_mode' }, { value: 'dark', label: t('themeDark'), icon: 'dark_mode' }]} />

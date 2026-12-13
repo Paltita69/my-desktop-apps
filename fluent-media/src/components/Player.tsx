@@ -16,6 +16,7 @@ export function Player() {
   const hideDelay = useStore((s) => s.settings.hideDelay);
   const showQueue = useStore((s) => s.showQueue);
   const mini = useStore((s) => s.mini);
+  const liquid = useStore((s) => s.settings.backdrop === 'liquid');
   const blocked = useStore((s) => !!s.dialog || !!s.menu);
   const [visible, setVisible] = useState(true);
   const timer = useRef<number>();
@@ -63,13 +64,26 @@ export function Player() {
         </div>
 
         {/* bottom overlay */}
-        <div
-          className={`absolute bottom-0 inset-x-0 pt-16 bg-gradient-to-t from-black/80 to-transparent transition-opacity duration-300 ${show ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
-          onMouseEnter={() => (overUi.current = true)} onMouseLeave={() => (overUi.current = false)}
-          onPointerDown={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}
-        >
-          <Controls compact={mini} />
-        </div>
+        {liquid && !mini ? (
+          // Liquid Glass: a floating glass pill; only the pill takes clicks, the rest of the strip lets them through to the video
+          <div className={`absolute bottom-0 inset-x-0 px-6 pb-5 pt-10 pointer-events-none transition-opacity duration-300 ${show ? 'opacity-100' : 'opacity-0'}`}>
+            <div
+              className={`lg-bar mx-auto max-w-[1040px] ${show ? 'pointer-events-auto' : 'pointer-events-none'}`}
+              onMouseEnter={() => (overUi.current = true)} onMouseLeave={() => (overUi.current = false)}
+              onPointerDown={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}
+            >
+              <Controls glass />
+            </div>
+          </div>
+        ) : (
+          <div
+            className={`absolute bottom-0 inset-x-0 pt-16 bg-gradient-to-t from-black/80 to-transparent transition-opacity duration-300 ${show ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
+            onMouseEnter={() => (overUi.current = true)} onMouseLeave={() => (overUi.current = false)}
+            onPointerDown={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}
+          >
+            <Controls compact={mini} />
+          </div>
+        )}
       </div>
       {showQueue && !mini && <QueuePanel />}
     </div>

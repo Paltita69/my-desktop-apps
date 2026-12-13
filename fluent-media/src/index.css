@@ -136,6 +136,76 @@
   --stroke-card: rgb(255 255 255 / 0.14);
   --nav-shadow: inset 1px 1px 0 rgb(255 255 255 / 0.12);
 }
+/* Liquid Glass: curved, glossy panes with bright rims over vivid colour (the window itself is a nearly clear acrylic) */
+:root[data-backdrop='liquid'] {
+  --overlay:
+    radial-gradient(900px 560px at 6% 4%, rgb(var(--accent) / 0.34), transparent 70%),
+    radial-gradient(760px 520px at 96% 16%, rgb(var(--accent) / 0.2), transparent 70%),
+    radial-gradient(900px 600px at 70% 108%, rgb(var(--accent) / 0.28), transparent 70%);
+  --layer: rgb(255 255 255 / 0.3);
+  --card: rgb(255 255 255 / 0.44);
+  --card-hover: rgb(255 255 255 / 0.58);
+  --control: rgb(255 255 255 / 0.52);
+  --control-hover: rgb(255 255 255 / 0.66);
+  --stroke-card: rgb(255 255 255 / 0.72);
+  --flyout: rgb(250 250 252 / 0.8);
+  --dialog: rgb(250 250 252 / 0.74);
+  --dialog-footer: rgb(240 240 245 / 0.6);
+  --nav-shadow: inset 0 1.5px 0 rgb(255 255 255 / 0.85), inset 0 0 26px rgb(255 255 255 / 0.1);
+}
+:root.dark[data-backdrop='liquid'] {
+  --layer: rgb(255 255 255 / 0.06);
+  --card: rgb(255 255 255 / 0.09);
+  --card-hover: rgb(255 255 255 / 0.14);
+  --control: rgb(255 255 255 / 0.11);
+  --control-hover: rgb(255 255 255 / 0.17);
+  --stroke-card: rgb(255 255 255 / 0.24);
+  --flyout: rgb(34 36 46 / 0.82);
+  --dialog: rgb(30 32 42 / 0.76);
+  --dialog-footer: rgb(24 26 34 / 0.6);
+  --nav-shadow: inset 0 1.5px 0 rgb(255 255 255 / 0.3), inset 0 0 26px rgb(255 255 255 / 0.04);
+}
+:root[data-backdrop='liquid'] .bg-card,
+:root[data-backdrop='liquid'] .nav-layer {
+  background-image: linear-gradient(145deg, rgb(255 255 255 / 0.3), rgb(255 255 255 / 0.02) 50%, rgb(255 255 255 / 0.12));
+  box-shadow: inset 0 1.5px 0 rgb(255 255 255 / 0.7), inset 0 -1.5px 0 rgb(255 255 255 / 0.14), 0 10px 28px rgb(20 30 60 / 0.12);
+}
+:root.dark[data-backdrop='liquid'] .bg-card,
+:root.dark[data-backdrop='liquid'] .nav-layer {
+  background-image: linear-gradient(145deg, rgb(255 255 255 / 0.12), rgb(255 255 255 / 0.01) 50%, rgb(255 255 255 / 0.05));
+  box-shadow: inset 0 1.5px 0 rgb(255 255 255 / 0.3), inset 0 -1.5px 0 rgb(255 255 255 / 0.05), 0 10px 28px rgb(0 0 0 / 0.3);
+}
+:root[data-backdrop='liquid'] .bg-dialog,
+:root[data-backdrop='liquid'] .bg-flyout {
+  backdrop-filter: blur(28px) saturate(1.6);
+  -webkit-backdrop-filter: blur(28px) saturate(1.6);
+  border-radius: 20px;
+  box-shadow: inset 0 1.5px 0 rgb(255 255 255 / 0.7), 0 24px 60px rgb(20 30 60 / 0.28);
+}
+:root.dark[data-backdrop='liquid'] .bg-dialog,
+:root.dark[data-backdrop='liquid'] .bg-flyout { box-shadow: inset 0 1.5px 0 rgb(255 255 255 / 0.28), 0 24px 60px rgb(0 0 0 / 0.5); }
+
+/* Liquid Glass playback bar: a floating, rounded glass pill over the video. It is a tinted translucent layer with a bright rim and a
+   specular highlight, painted once; nothing behind it is blurred live (a blur over a playing video would cost a lot of GPU). */
+.lg-bar {
+  position: relative;
+  isolation: isolate;
+  border-radius: 28px;
+  background-color: rgb(16 18 26 / 0.5);
+  background-image: linear-gradient(145deg, rgb(255 255 255 / 0.24), rgb(255 255 255 / 0.03) 46%, rgb(255 255 255 / 0.1));
+  border: 1px solid rgb(255 255 255 / 0.4);
+  box-shadow: inset 0 1.5px 0 rgb(255 255 255 / 0.6), inset 0 -1.5px 0 rgb(255 255 255 / 0.1), 0 16px 38px rgb(0 0 0 / 0.42);
+}
+.lg-bar::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit;
+  background: radial-gradient(120% 70% at 14% -12%, rgb(255 255 255 / 0.3), transparent 60%);
+}
+.lg-bar button { border-radius: 999px; }
+.lg-bar .bg-accent {
+  background-image: linear-gradient(160deg, rgb(255 255 255 / 0.42), rgb(255 255 255 / 0) 55%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.6), 0 6px 18px rgb(var(--accent) / 0.5);
+}
+
 /* tint layer drawn over the window material, below the app content */
 body::before { content: ''; position: fixed; inset: 0; z-index: 0; pointer-events: none; background: var(--overlay); }
 #root { position: relative; z-index: 1; }
@@ -269,7 +339,7 @@ video::-webkit-media-controls { display: none !important; }
 /* Acrylic-like panels for flyouts and dialogs */
 .acrylic { backdrop-filter: blur(30px) saturate(1.25); -webkit-backdrop-filter: blur(30px) saturate(1.25); }
 
-@media (prefers-reduced-motion: reduce) { * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
+:root[data-motion='reduce'] * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 
 @keyframes eq {
   0%, 100% { transform: scaleY(0.3); }

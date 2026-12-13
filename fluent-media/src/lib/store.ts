@@ -28,6 +28,8 @@ import { enterMini, exitMini, win, type AppliedBackdrop } from './window';
 
 export interface State {
   ready: boolean;
+  /** Opened with a video ("Open with"): the window stays hidden until that video shows its first frame */
+  launching: boolean;
   settings: Settings;
   /** Window material that is really in use (the OS may not support the one chosen): null until known */
   backdropApplied: AppliedBackdrop | null;
@@ -209,7 +211,7 @@ export const useStore = create<State>((set, get) => {
       set({ subTracks: tracks });
       if (get().settings.autoSubs && tracks.length) {
         const lang = resolveLang(get().settings.language);
-        const hints = lang === 'vi' ? ['vi', 'vie', 'viet'] : ['en', 'eng', 'english'];
+        const hints = lang === 'vi' ? ['vi', 'vie', 'viet'] : lang === 'es' ? ['es', 'spa', 'spanish', 'espanol', 'español'] : ['en', 'eng', 'english'];
         const pick = tracks.findIndex((t) => hints.some((h) => new RegExp(`(^|[._\\- \\[(])${h}([._\\- \\])]|$)`, 'i').test(t.label)));
         await get().selectSub(pick >= 0 ? pick : 0);
       }
@@ -225,6 +227,7 @@ export const useStore = create<State>((set, get) => {
 
   return {
     ready: false,
+    launching: false,
     settings: defaultSettings,
     backdropApplied: null,
     systemAccent: null,

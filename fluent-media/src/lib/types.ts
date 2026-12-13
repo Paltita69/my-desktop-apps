@@ -45,10 +45,10 @@ export interface SubTrack {
 }
 
 export type ViewMode = 'list' | 'grid';
-export type Lang = 'auto' | 'en' | 'vi';
+export type Lang = 'auto' | 'en' | 'vi' | 'es';
 export type ThemeMode = 'system' | 'light' | 'dark';
-/** Window material: Mica (default), Acrylic or Mica Alt */
-export type Backdrop = 'mica' | 'acrylic' | 'mica-alt';
+/** Window material: Mica (default), Acrylic, Mica Alt or Liquid Glass */
+export type Backdrop = 'mica' | 'acrylic' | 'mica-alt' | 'liquid';
 export type RepeatMode = 'off' | 'all' | 'one';
 export type Fit = 'contain' | 'cover' | 'fill';
 export type Screen = 'home' | 'player' | 'settings';
@@ -69,6 +69,8 @@ export interface Settings {
   /** Follow the accent color of the device (on by default) */
   accentAuto: boolean;
   backdrop: Backdrop;
+  /** the app's own animations: follow Windows, or always on / always off */
+  motion: 'system' | 'on' | 'off';
   sidebarCollapsed: boolean;
   resume: boolean;
   autoQueue: boolean;
@@ -95,6 +97,7 @@ export const defaultSettings: Settings = {
   accentColor: '#0078D4',
   accentAuto: true,
   backdrop: 'mica',
+  motion: 'system',
   sidebarCollapsed: false,
   resume: true,
   autoQueue: true,

@@ -272,6 +272,11 @@ fn apply_backdrop_kind(window: &tauri::WebviewWindow, kind: &str, dark: bool) ->
             let tint = if dark { (32, 32, 32, 125) } else { (243, 243, 243, 125) };
             apply_acrylic(window, Some(tint)).map_err(|e| e.to_string())
         }
+        // Liquid Glass: an almost clear acrylic, so the colour and the glossy panes come from the interface itself
+        "liquid" => {
+            let tint = if dark { (24, 26, 36, 40) } else { (246, 247, 250, 40) };
+            apply_acrylic(window, Some(tint)).map_err(|e| e.to_string())
+        }
         other => Err(format!("unknown backdrop: {other}")),
     }
 }
@@ -284,6 +289,7 @@ fn set_backdrop(window: tauri::WebviewWindow, kind: String, dark: bool) -> Resul
     {
         let order: &[&str] = match kind.as_str() {
             "mica-alt" => &["mica-alt", "mica", "acrylic"],
+            "liquid" => &["liquid", "mica", "acrylic"],
             "acrylic" => &["acrylic"],
             _ => &["mica", "acrylic"],
         };

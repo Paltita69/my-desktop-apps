@@ -18,6 +18,7 @@ export function VideoSurface({ onActivity }: { onActivity: () => void }) {
   const adjust = useStore((s) => s.adjust);
   const error = useStore((s) => s.error);
   const loading = useStore((s) => s.loading);
+  const launching = useStore((s) => s.launching);
   const buffering = useStore((s) => s.buffering);
   const mini = useStore((s) => s.mini);
   const [ready, setReady] = useState(false);
@@ -100,7 +101,7 @@ export function VideoSurface({ onActivity }: { onActivity: () => void }) {
     if (!el || !el.getAttribute('src')) return;
     const code = el.error?.code;
     const msg = code === 3 ? tr('errDecode') : code === 4 ? tr('errFormat') : code === 2 ? tr('errNetwork') : tr('errUnknown');
-    useStore.setState({ error: msg, loading: false, playing: false });
+    useStore.setState({ error: msg, loading: false, playing: false, launching: false });
   };
 
   const onEnded = () => {
@@ -168,9 +169,9 @@ export function VideoSurface({ onActivity }: { onActivity: () => void }) {
     >
       <video
         ref={ref} crossOrigin="anonymous" playsInline preload="auto" draggable={false}
-        className={`w-full h-full transition-opacity duration-500 ${ready ? 'opacity-100' : 'opacity-0'}`}
+        className={`w-full h-full transition-opacity ${launching ? 'duration-0' : 'duration-500'} ${ready ? 'opacity-100' : 'opacity-0'}`}
         style={{ objectFit: adjust.fit, transform, filter, cursor: adjust.zoom > 1 ? 'grab' : undefined }}
-        onLoadedMetadata={onLoadedMetadata} onError={onError} onEnded={onEnded}
+        onLoadedMetadata={onLoadedMetadata} onLoadedData={() => useStore.setState({ launching: false })} onError={onError} onEnded={onEnded}
         onPlay={() => { useStore.setState({ playing: true }); engine.probeFps(); }}
         onPause={() => { useStore.setState({ playing: false }); useStore.getState().saveProgress(); }}
         onTimeUpdate={(e) => useStore.setState({ position: (e.target as HTMLVideoElement).currentTime })}

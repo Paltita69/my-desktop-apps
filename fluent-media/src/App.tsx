@@ -14,6 +14,7 @@ import { launchArgs } from './lib/tauri';
 import { resolveLang, tr } from './lib/i18n';
 import { useT } from './lib/useT';
 import { applyBackdrop, win } from './lib/window';
+import { applyMotion } from './lib/motion';
 
 export default function App() {
   const t = useT();
@@ -33,14 +34,25 @@ export default function App() {
   // init + files passed on the command line ("Open with")
   useEffect(() => {
     const st = useStore.getState();
-    st.init().then(async () => {
-      try {
-        const args = await launchArgs();
-        if (args.length) await st.openPaths(args);
-      } catch { /* ignore */ }
+    void (async () => {
+      // Opened with a video: know it before the interface is drawn, so the window can wait and open straight on the video
+      let args: string[] = [];
+      try { args = await launchArgs(); } catch { /* ignore */ }
+      if (args.length) {
+        st.set({ launching: true });
+        window.setTimeout(() => useStore.setState({ launching: false }), 6000); // never wait longer than this
+      }
+      await st.init();
+      if (args.length) {
+        try { await st.openPaths(args); } catch { /* ignore */ }
+        if (useStore.getState().screen !== 'player') useStore.setState({ launching: false }); // nothing to play: show the app
+      }
       void st.syncLibrary(true); // auto-scan the Windows Videos folder + added folders
-    });
+    })();
   }, []);
+
+  const motion = useStore((s) => s.settings.motion);
+  useEffect(() => { applyMotion(motion); }, [motion]);
 
   // device accent color: read at startup and again whenever the window regains focus (the user may have changed it in Windows)
   useEffect(() => {
