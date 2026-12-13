@@ -186,6 +186,8 @@ function RecentTab() {
     );
   }
 
+  const showContinue = useStore((s) => s.settings.homeContinue);
+  const showRecent = useStore((s) => s.settings.homeRecent);
   const resume = recents.filter((r) => {
     const p = progress[pathKey(r.path)];
     return p && p.dur > 0 && p.pos / p.dur > 0.02 && p.pos / p.dur < 0.95;
@@ -193,19 +195,19 @@ function RecentTab() {
 
   return (
     <div className="h-full overflow-y-auto pb-8 scroll-smooth">
-      {resume.length > 0 && (
+      {showContinue && resume.length > 0 && (
         <section className="mb-6">
           <h2 className="text-body-strong px-8 mb-2">{t('continueWatching')}</h2>
           <div className={GRID}>{resume.map((r, i) => <VideoCard key={r.path} r={r} i={i} />)}</div>
         </section>
       )}
-      <section>
+      {showRecent && <section>
         <div className="flex items-center justify-between px-8 mb-2">
           <h2 className="text-body-strong">{t('recent')}</h2>
           <Button variant="text" icon="delete_sweep" onClick={() => st.openDialog({ type: 'confirm', title: t('clearHistory'), text: t('clearHistoryText'), confirmLabel: t('clear'), danger: true, onConfirm: st.clearHistory })}>{t('clearHistory')}</Button>
         </div>
         <div className={GRID}>{recents.map((r, i) => <VideoCard key={r.path} r={r} i={i} />)}</div>
-      </section>
+      </section>}
     </div>
   );
 }

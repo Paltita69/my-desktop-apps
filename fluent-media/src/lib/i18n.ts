@@ -104,6 +104,7 @@ const en = {
   opaqueDesc: 'No see-through: the apps behind the window are not visible. The style stays the same.',
   seekPreview: 'Preview on the time bar',
   seekPreviewDesc: 'Shows a small picture of the video when you hover the time bar.',
+  homeSectionDesc: 'Show this section on the home screen',
 };
 
 export type Key = keyof typeof en;
@@ -203,6 +204,7 @@ const vi: Record<Key, string> = {
   opaqueDesc: 'Không trong suốt: không thấy các ứng dụng phía sau cửa sổ. Kiểu giao diện giữ nguyên.',
   seekPreview: 'Xem trước trên thanh thời gian',
   seekPreviewDesc: 'Hiện ảnh nhỏ của video khi rê chuột lên thanh thời gian.',
+  homeSectionDesc: 'Hiện mục này trên màn hình chính',
 };
 
 const es: Record<Key, string> = {
@@ -476,6 +478,7 @@ const es: Record<Key, string> = {
   opaqueDesc: 'Sin transparencia: no se ven las aplicaciones que hay detrás de la ventana. El estilo se mantiene.',
   seekPreview: 'Vista previa en la barra de tiempo',
   seekPreviewDesc: 'Muestra una imagen pequeña del video al pasar el mouse por la barra de tiempo.',
+  homeSectionDesc: 'Mostrar esta sección en la pantalla de inicio',
 };
 
 const dicts = { en, vi, es };

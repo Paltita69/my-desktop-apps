@@ -75,6 +75,9 @@ export interface Settings {
   opaque: boolean;
   /** small picture of the video above the time bar when hovering it */
   seekPreview: boolean;
+  /** sections of the home screen */
+  homeContinue: boolean;
+  homeRecent: boolean;
   sidebarCollapsed: boolean;
   resume: boolean;
   autoQueue: boolean;
@@ -104,6 +107,8 @@ export const defaultSettings: Settings = {
   motion: 'system',
   opaque: false,
   seekPreview: true,
+  homeContinue: true,
+  homeRecent: true,
   sidebarCollapsed: false,
   resume: true,
   autoQueue: true,

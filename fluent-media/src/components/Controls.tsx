@@ -10,7 +10,7 @@ import { useEffect, useRef } from 'react';
 const NONE: number[] = [];
 const RATES = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 3, 4];
 
-function TimeLabel() {
+function TimeLabel({ part }: { part?: 'cur' | 'dur' }) {
   const duration = useStore((s) => s.duration);
   const playing = useStore((s) => s.playing);
   const ref = useRef<HTMLSpanElement>(null);
@@ -35,6 +35,8 @@ function TimeLabel() {
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
   }, [playing]);
+  if (part === 'cur') return <span ref={ref} className="text-caption tabular-nums text-white/85 min-w-[40px] whitespace-nowrap">0:00</span>;
+  if (part === 'dur') return <span className="text-caption tabular-nums text-white/85 min-w-[40px] text-right whitespace-nowrap">{fmtTime(duration)}</span>;
   return <span className="text-body tabular-nums text-white/90 whitespace-nowrap"><span ref={ref}>0:00</span> / {fmtTime(duration)}</span>;
 }
 
@@ -93,10 +95,17 @@ export function Controls({ compact, glass }: { compact?: boolean; glass?: boolea
   }
 
   return (
-    <div className={glass ? 'px-4 pt-2 pb-3' : 'px-5 pb-4'}>
-      <SeekBar />
+    <div className={glass ? 'px-4 pt-2.5 pb-2' : 'px-5 pb-4'}>
+      {glass ? (
+        // time - bar - duration on one row, like a modern floating player
+        <div className="flex items-center gap-3 mb-0.5">
+          <TimeLabel part="cur" />
+          <div className="flex-1 min-w-0"><SeekBar /></div>
+          <TimeLabel part="dur" />
+        </div>
+      ) : <SeekBar />}
       <div className="flex items-center gap-1 mt-0.5">
-        <IconButton icon={playing ? 'pause' : 'play_arrow'} fill variant="filled" size="md" className="mr-1" onClick={st.togglePlay} title={`${t('playPause')} (Space)`} />
+        <IconButton icon={playing ? 'pause' : 'play_arrow'} fill {...(glass ? { onDark: true } : { variant: 'filled' as const })} size="md" className="mr-1" onClick={st.togglePlay} title={`${t('playPause')} (Space)`} />
         <IconButton icon="skip_previous" fill onDark onClick={st.prev} title={`${t('previous')} (Shift+P)`} disabled={queueLen < 1} />
         <IconButton icon="skip_next" fill onDark onClick={() => st.next(false)} title={`${t('next')} (Shift+N)`} disabled={queueLen < 2} />
         <div className="flex items-center group/vol ml-1">
@@ -105,7 +114,7 @@ export function Controls({ compact, glass }: { compact?: boolean; glass?: boolea
             <div className="w-28 pl-1 pr-3"><Slider onDark min={0} max={1} step={0.01} value={settings.muted ? 0 : settings.volume} onChange={st.setVolume} label={t('volume')} /></div>
           </div>
         </div>
-        <div className="ml-2"><TimeLabel /></div>
+        {!glass && <div className="ml-2"><TimeLabel /></div>}
         <div className="flex-1" />
         <IconButton icon="shuffle" onDark active={shuffle} onClick={st.toggleShuffle} title={t('shuffle')} />
         <IconButton icon={repeat === 'one' ? 'repeat_one' : 'repeat'} onDark active={repeat !== 'off'} onClick={st.cycleRepeat} title={t('repeat')} />

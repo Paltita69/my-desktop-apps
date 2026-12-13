@@ -185,20 +185,28 @@
 :root.dark[data-backdrop='liquid'] .bg-dialog,
 :root.dark[data-backdrop='liquid'] .bg-flyout { box-shadow: inset 0 1.5px 0 rgb(255 255 255 / 0.28), 0 24px 60px rgb(0 0 0 / 0.5); }
 
-/* Liquid Glass playback bar: a light, translucent rounded pill over the video. The blur is what keeps it readable, and it is kept cheap:
-   only this small strip is blurred, only while the controls are showing (they hide after a moment), and the browser blurs a
-   reduced copy of what is behind it. For very heavy videos the blur is dropped (.lg-lite). */
+/* Playback bar: a floating rounded pill with a blurred, translucent dark layer; it rises from the bottom when it appears and sinks when
+   it hides. The blur is kept cheap: only this strip is blurred, only while it is showing (hidden = no layer at all, visibility: hidden),
+   and for very heavy videos the blur is dropped (.lg-lite). */
 .lg-bar {
-  border-radius: 28px;
-  background: rgb(190 196 210 / 0.26);
-  -webkit-backdrop-filter: blur(20px) saturate(1.35);
-  backdrop-filter: blur(20px) saturate(1.35);
-  border: 1px solid rgb(255 255 255 / 0.3);
-  box-shadow: 0 8px 26px rgb(0 0 0 / 0.22);
+  width: min(900px, 100%);
+  border-radius: 22px;
+  background: rgb(20 20 26 / 0.48);
+  -webkit-backdrop-filter: blur(18px) saturate(1.5);
+  backdrop-filter: blur(18px) saturate(1.5);
+  border: 1px solid rgb(255 255 255 / 0.15);
+  box-shadow: 0 10px 34px rgb(0 0 0 / 0.45);
+  transition: opacity 0.22s ease, transform 0.22s ease;
+}
+.lg-bar.lg-hide {
+  opacity: 0;
+  transform: translateY(12px);
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.22s ease, transform 0.22s ease, visibility 0s linear 0.22s;
 }
 .lg-bar button { border-radius: 999px; }
-.lg-bar svg { filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.5)); }
-.lg-bar.lg-lite { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgb(70 76 92 / 0.6); }
+.lg-bar.lg-lite { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgb(34 36 46 / 0.78); }
 
 /* Liquid Glass layout: the interface is made of separate rounded capsules (navigation pane and content) floating over the colour */
 :root[data-backdrop='liquid'] .nav-shell { padding: 0 12px 12px; gap: 12px; }

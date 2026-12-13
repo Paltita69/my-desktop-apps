@@ -16,7 +16,6 @@ export function Player() {
   const hideDelay = useStore((s) => s.settings.hideDelay);
   const showQueue = useStore((s) => s.showQueue);
   const mini = useStore((s) => s.mini);
-  const liquid = useStore((s) => s.settings.backdrop === 'liquid');
   // very high bitrate video: the blur behind the bar is dropped (it would have to be redone for every frame of a heavy picture)
   const heavyVideo = useStore((s) => { const c = s.queue[s.index]; return !!c && s.duration > 0 && (c.size * 8) / s.duration > 25_000_000; });
   // leaving the player (back to the library, closing the video) also leaves full screen
@@ -68,11 +67,11 @@ export function Player() {
         </div>
 
         {/* bottom overlay */}
-        {liquid && !mini ? (
-          // Liquid Glass: a floating glass pill; only the pill takes clicks, the rest of the strip lets them through to the video
-          <div className={`absolute bottom-0 inset-x-0 px-6 pb-5 pt-10 pointer-events-none transition-opacity duration-300 ${show ? 'opacity-100' : 'opacity-0'}`}>
+        {!mini ? (
+          // a floating glass pill that rises from the bottom; only the pill takes clicks, the strip around it lets them through to the video
+          <div className="absolute bottom-0 inset-x-0 px-4 pb-[18px] pt-10 pointer-events-none">
             <div
-              className={`lg-bar ${heavyVideo ? 'lg-lite' : ''} mx-auto max-w-[1040px] ${show ? 'pointer-events-auto' : 'pointer-events-none'}`}
+              className={`lg-bar ${heavyVideo ? 'lg-lite' : ''} ${show ? '' : 'lg-hide'} mx-auto`}
               onMouseEnter={() => (overUi.current = true)} onMouseLeave={() => (overUi.current = false)}
               onPointerDown={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}
             >
@@ -85,7 +84,7 @@ export function Player() {
             onMouseEnter={() => (overUi.current = true)} onMouseLeave={() => (overUi.current = false)}
             onPointerDown={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}
           >
-            <Controls compact={mini} />
+            <Controls compact />
           </div>
         )}
       </div>

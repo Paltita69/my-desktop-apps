@@ -21,7 +21,10 @@ export function SeekBar() {
   const buf = useRef<HTMLDivElement>(null);
   const prev = useRef<HTMLVideoElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const [hover, setHover] = useState<{ x: number; t: number } | null>(null);
+  const [hovering, setHovering] = useState(false);
+  const hoveringRef = useRef(false);
+  const tip = useRef<HTMLDivElement>(null);
+  const tipText = useRef<HTMLDivElement>(null);
   const [scrub, setScrub] = useState<number | null>(null);
   const [previewOn, setPreviewOn] = useState(false);
   // a second decoder on a very high bitrate file (4K / HEVC / 10-bit) would steal the decoder from playback:
@@ -83,6 +86,17 @@ export function SeekBar() {
     return { x, t: (x / r.width) * duration };
   };
 
+  /** Moves the time tooltip with the pointer. It is written straight to the DOM (no React render in between), so it can never lag behind
+   *  the mouse, even while the preview decoder is busy. */
+  const placeTip = (x: number, t: number) => {
+    const el = tip.current;
+    if (!el) return;
+    const w = bar.current?.clientWidth ?? 0;
+    el.style.display = 'flex';
+    el.style.transform = `translateX(${Math.min(Math.max(x, 100), Math.max(100, w - 100))}px) translateX(-50%)`;
+    if (tipText.current) tipText.current.textContent = fmtTime(t);
+  };
+
   /** Ask the preview decoder for the most recently wanted time (one seek at a time) */
   const seekPreview = () => {
     const v = prev.current;
@@ -92,8 +106,8 @@ export function SeekBar() {
     v.currentTime = t;
   };
 
-  // a canvas that was just (re)created by hovering again is empty: paint the last frame of the decoder into it
-  useEffect(() => { if (hover) drawPreview(); }, [hover === null]);
+  // hovering again: paint the last frame of the decoder into the canvas
+  useEffect(() => { if (hovering) drawPreview(); }, [hovering]);
 
   const drawPreview = () => {
     const v = prev.current, c = canvas.current;
@@ -106,7 +120,8 @@ export function SeekBar() {
   const onMove = (e: React.PointerEvent) => {
     if (!duration) return;
     const h = timeAt(e.clientX);
-    setHover(h);
+    if (!hoveringRef.current) { hoveringRef.current = true; setHovering(true); }
+    placeTip(h.x, scrub ?? h.t);
     if (scrub !== null) setScrub(h.t);
     window.clearTimeout(offTimer.current);
     if (!heavy && !previewOn && scrub === null && !hoverTimer.current) hoverTimer.current = window.setTimeout(() => { hoverTimer.current = undefined; setPreviewOn(true); }, 280);
@@ -120,7 +135,9 @@ export function SeekBar() {
 
   const onLeave = () => {
     if (scrub !== null) return;
-    setHover(null);
+    hoveringRef.current = false;
+    setHovering(false);
+    if (tip.current) tip.current.style.display = 'none';
     window.clearTimeout(hoverTimer.current);
     hoverTimer.current = undefined;
     window.clearTimeout(offTimer.current);
@@ -163,12 +180,10 @@ export function SeekBar() {
         )}
         <div ref={knob} className="absolute top-1/2 w-4 h-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-white bg-accent-ondark shadow-md scale-0 group-hover:scale-100 transition-transform duration-200 ease-fluent" />
       </div>
-      {hover && duration > 0 && (
-        <div className="absolute bottom-7 -translate-x-1/2 flex flex-col items-center gap-1 pointer-events-none animate-fade-in" style={{ left: Math.min(Math.max(hover.x, 100), (bar.current?.clientWidth ?? 0) - 100) }}>
-          <canvas ref={canvas} className="rounded-lg shadow-xl border border-white/25 bg-black max-w-[192px]" style={{ display: previewOn && !heavy ? undefined : 'none' }} />
-          <div className="px-2 py-0.5 rounded bg-black/80 acrylic text-white text-caption tabular-nums">{fmtTime(scrub ?? hover.t)}</div>
-        </div>
-      )}
+      <div ref={tip} className="absolute bottom-7 left-0 flex-col items-center gap-1 pointer-events-none" style={{ display: 'none' }}>
+        <canvas ref={canvas} className="rounded-lg shadow-xl border border-white/25 bg-black max-w-[192px]" style={{ display: previewOn && !heavy ? undefined : 'none' }} />
+        <div ref={tipText} className="px-2 py-0.5 rounded bg-black/80 acrylic text-white text-caption tabular-nums" />
+      </div>
     </div>
   );
 }
