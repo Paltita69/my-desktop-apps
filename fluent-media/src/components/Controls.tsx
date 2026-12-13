@@ -45,6 +45,7 @@ export function Controls({ compact, glass }: { compact?: boolean; glass?: boolea
   const settings = useStore((s) => s.settings);
   const rate = useStore((s) => s.rate);
   const showQueue = useStore((s) => s.showQueue);
+  const fullscreen = useStore((s) => s.fullscreen);
   const shuffle = useStore((s) => s.shuffle);
   const repeat = useStore((s) => s.repeat);
   const subIndex = useStore((s) => s.subIndex);
@@ -112,6 +113,7 @@ export function Controls({ compact, glass }: { compact?: boolean; glass?: boolea
         <IconButton icon={subIndex >= 0 ? 'closed_caption' : 'closed_caption_disabled'} fill={subIndex >= 0} onDark onClick={() => st.openDialog({ type: 'subs' })} title={`${t('subtitles')} (C)${subTracks.length ? ` · ${subTracks.length}` : ''}`} />
         <IconButton icon="queue_music" onDark active={showQueue} onClick={() => st.set({ showQueue: !showQueue })} title={`${t('queue')} (Q)`} />
         <IconButton icon="more_vert" onDark onClick={moreMenu} title={t('more')} />
+        <IconButton icon={fullscreen ? 'fullscreen_exit' : 'fullscreen'} onDark onClick={() => void st.toggleFullscreen()} title={`${fullscreen ? t('exitFullscreen') : t('fullscreen')} (F)`} />
         <IconButton icon="picture_in_picture_alt" onDark onClick={() => void st.toggleMini()} title={t('miniPlayer')} />
       </div>
     </div>

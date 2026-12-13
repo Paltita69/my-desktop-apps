@@ -15,10 +15,10 @@ applyMotion('system'); // until the saved preference is loaded
 // Apply the last used colors + window material before the first paint (no light/dark flash, no un-tinted window)
 let backdropReady: Promise<unknown> = Promise.resolve();
 try {
-  const saved = JSON.parse(localStorage.getItem('app-theme') ?? 'null') as { accent?: string; mode?: ThemeMode; backdrop?: Backdrop } | null;
+  const saved = JSON.parse(localStorage.getItem('app-theme') ?? 'null') as { accent?: string; mode?: ThemeMode; backdrop?: Backdrop; opaque?: boolean } | null;
   const mode = saved?.mode ?? 'system';
   applyTheme(saved?.accent ?? DEFAULT_ACCENT, mode);
-  backdropReady = applyBackdrop(saved?.backdrop ?? DEFAULT_BACKDROP, isDarkMode(mode), mode);
+  backdropReady = applyBackdrop(saved?.backdrop ?? DEFAULT_BACKDROP, isDarkMode(mode), mode, saved?.opaque ?? false);
 } catch {
   applyTheme(DEFAULT_ACCENT, 'system');
   backdropReady = applyBackdrop(DEFAULT_BACKDROP, isDarkMode('system'), 'system');

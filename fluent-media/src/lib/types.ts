@@ -71,6 +71,8 @@ export interface Settings {
   backdrop: Backdrop;
   /** the app's own animations: follow Windows, or always on / always off */
   motion: 'system' | 'on' | 'off';
+  /** no see-through window: the apps behind it are not visible (the style stays the same) */
+  opaque: boolean;
   sidebarCollapsed: boolean;
   resume: boolean;
   autoQueue: boolean;
@@ -98,6 +100,7 @@ export const defaultSettings: Settings = {
   accentAuto: true,
   backdrop: 'mica',
   motion: 'system',
+  opaque: false,
   sidebarCollapsed: false,
   resume: true,
   autoQueue: true,

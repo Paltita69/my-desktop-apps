@@ -210,6 +210,7 @@ function Appearance() {
   const t = useT();
   const language = useStore((x) => x.settings.language);
   const motion = useStore((x) => x.settings.motion);
+  const opaque = useStore((x) => x.settings.opaque);
   const mode = useStore((x) => x.settings.themeMode);
   const update = useStore((x) => x.updateSettings);
   return (
@@ -220,6 +221,9 @@ function Appearance() {
         </Row>
         <Row icon="auto_awesome" title={t('motion')} desc={t('motionDesc')}>
           <Segmented value={motion} onChange={(v) => update({ motion: v })} options={[{ value: 'system', label: t('langSystem') }, { value: 'on', label: t('motionOn') }, { value: 'off', label: t('motionOff') }]} />
+        </Row>
+        <Row icon="paint" title={t('opaque')} desc={t('opaqueDesc')}>
+          <Switch checked={opaque} onChange={(v) => update({ opaque: v })} />
         </Row>
         <Row icon="dark_mode" title={t('theme')}>
           <Segmented value={mode} onChange={(v) => update({ themeMode: v })} options={[{ value: 'system', label: t('themeSystem'), icon: 'brightness_auto' }, { value: 'light', label: t('themeLight'), icon: 'light_mode' }, { value: 'dark', label: t('themeDark'), icon: 'dark_mode' }]} />

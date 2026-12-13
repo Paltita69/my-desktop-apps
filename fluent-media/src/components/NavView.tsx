@@ -43,8 +43,8 @@ export function NavView<T extends string>({
   const toggle = () => useStore.getState().updateSettings({ sidebarCollapsed: !collapsed });
   const label = collapsed ? t('expandSidebar') : t('collapseSidebar');
   return (
-    <div className="flex-1 min-h-0 flex">
-      <nav className={`shrink-0 ${collapsed ? 'w-[52px]' : 'w-[240px] max-[900px]:w-[52px]'} flex flex-col gap-0.5 pt-1 pb-2 overflow-y-auto overflow-x-hidden transition-[width] duration-300 ease-fluent`}>
+    <div className="nav-shell flex-1 min-h-0 flex">
+      <nav className={`nav-pane shrink-0 ${collapsed ? 'w-[52px]' : 'w-[240px] max-[900px]:w-[52px]'} flex flex-col gap-0.5 pt-1 pb-2 overflow-y-auto overflow-x-hidden transition-[width] duration-300 ease-fluent`}>
         <button
           type="button" onClick={toggle} title={label} aria-label={label} aria-expanded={!collapsed}
           className="h-10 w-10 mx-1 mb-1 rounded flex items-center justify-center text-fg hover:bg-subtle active:bg-subtle-press transition-colors duration-200 focus-ring shrink-0"

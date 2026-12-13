@@ -24,7 +24,7 @@ import {
   type VideoFile,
 } from './types';
 import { fetchSystemAccent } from './theme';
-import { enterMini, exitMini, win, type AppliedBackdrop } from './window';
+import { enterMini, exitMini, setWindowFullscreen, win, type AppliedBackdrop } from './window';
 
 export interface State {
   ready: boolean;
@@ -74,6 +74,7 @@ export interface State {
 
   showQueue: boolean;
   mini: boolean;
+  fullscreen: boolean;
   sleepAt: number | null;
   sleepEndOfVideo: boolean;
   dragOver: boolean;
@@ -127,6 +128,7 @@ export interface State {
   setAdjust: (p: Partial<Adjust>) => void;
   resetAdjust: () => void;
   toggleMini: () => Promise<void>;
+  toggleFullscreen: () => Promise<void>;
   screenshot: () => Promise<void>;
   copyFrame: () => Promise<void>;
   setSleep: (minutes: number | 'video' | null) => void;
@@ -263,6 +265,7 @@ export const useStore = create<State>((set, get) => {
     adjust: defaultAdjust,
     showQueue: false,
     mini: false,
+    fullscreen: false,
     sleepAt: null,
     sleepEndOfVideo: false,
     dragOver: false,
@@ -683,6 +686,15 @@ export const useStore = create<State>((set, get) => {
     resetAdjust: () => set({ adjust: defaultAdjust }),
 
     // ---------- window ----------
+    toggleFullscreen: async () => {
+      const on = !get().fullscreen;
+      if (on && (get().screen !== 'player' || get().mini)) return;
+      if (on) { window.clearTimeout(retrackTimer); await api.setWindowTracking(false); } // the remembered window size must not become "full screen"
+      set({ fullscreen: on });
+      await setWindowFullscreen(on).catch(() => undefined);
+      if (!on) { window.clearTimeout(retrackTimer); retrackTimer = window.setTimeout(retrack, 700); }
+    },
+
     toggleMini: async () => {
       if (get().mini) {
         set({ mini: false });

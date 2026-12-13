@@ -1,5 +1,6 @@
 import type { FluentIcon } from '@fluentui/react-icons';
 import {
+  FullScreenMaximize24Regular, FullScreenMaximize24Filled, FullScreenMinimize24Regular, FullScreenMinimize24Filled,
   Navigation24Regular, Navigation24Filled, Add24Regular, Add24Filled, ArrowLeft24Regular, ArrowLeft24Filled, Sparkle24Regular, Sparkle24Filled, Bed24Regular, Bed24Filled,
   Bookmark24Regular, Bookmark24Filled, BookmarkAdd24Regular, BookmarkAdd24Filled, Color24Regular, Color24Filled,
   Checkmark24Regular, Checkmark24Filled, ChevronRight24Regular, ChevronRight24Filled,
@@ -78,6 +79,8 @@ export const ICONS = {
   more_vert: d(MoreVertical24Regular, MoreVertical24Filled),
   movie: d(Video24Regular, Video24Filled),
   open_in_full: d(ArrowMaximize24Regular, ArrowMaximize24Filled),
+  fullscreen: d(FullScreenMaximize24Regular, FullScreenMaximize24Filled),
+  fullscreen_exit: d(FullScreenMinimize24Regular, FullScreenMinimize24Filled),
   open_in_new: d(Open24Regular, Open24Filled),
   palette: d(Color24Regular, Color24Filled),
   paint: d(PaintBrush24Regular, PaintBrush24Filled),

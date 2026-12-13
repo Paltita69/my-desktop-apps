@@ -97,6 +97,11 @@ const en = {
   motionDesc: 'Follow Windows, or always play (or never play) the animations of the app itself.',
   motionOn: 'Always on',
   motionOff: 'Off',
+  fullscreen: 'Full screen',
+  exitFullscreen: 'Exit full screen',
+  scFullscreen: 'Full screen',
+  opaque: 'Opaque window',
+  opaqueDesc: 'No see-through: the apps behind the window are not visible. The style stays the same.',
 };
 
 export type Key = keyof typeof en;
@@ -189,6 +194,11 @@ const vi: Record<Key, string> = {
   motionDesc: 'Theo Windows, hoặc luôn bật (hoặc luôn tắt) hoạt ảnh của chính ứng dụng.',
   motionOn: 'Luôn bật',
   motionOff: 'Tắt',
+  fullscreen: 'Toàn màn hình',
+  exitFullscreen: 'Thoát toàn màn hình',
+  scFullscreen: 'Toàn màn hình',
+  opaque: 'Cửa sổ đục',
+  opaqueDesc: 'Không trong suốt: không thấy các ứng dụng phía sau cửa sổ. Kiểu giao diện giữ nguyên.',
 };
 
 const es: Record<Key, string> = {
@@ -455,6 +465,11 @@ const es: Record<Key, string> = {
   motionDesc: 'Seguir a Windows, o activar (o desactivar) siempre las animaciones propias de la app.',
   motionOn: 'Siempre activadas',
   motionOff: 'Desactivadas',
+  fullscreen: 'Pantalla completa',
+  exitFullscreen: 'Salir de pantalla completa',
+  scFullscreen: 'Pantalla completa',
+  opaque: 'Ventana opaca',
+  opaqueDesc: 'Sin transparencia: no se ven las aplicaciones que hay detrás de la ventana. El estilo se mantiene.',
 };
 
 const dicts = { en, vi, es };

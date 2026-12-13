@@ -25,6 +25,7 @@ export default function App() {
   const accentManual = useStore((s) => s.settings.accentColor);
   const systemAccent = useStore((s) => s.systemAccent);
   const backdrop = useStore((s) => s.settings.backdrop);
+  const opaque = useStore((s) => s.settings.opaque);
   const language = useStore((s) => s.settings.language);
   const alwaysOnTop = useStore((s) => s.settings.alwaysOnTop);
   const accent = effectiveAccent(accentAuto, accentManual, systemAccent);
@@ -76,7 +77,7 @@ export default function App() {
   // window material (Mica / Acrylic / Mica Alt), tinted to match light / dark; follows the OS theme in "System" mode
   useEffect(() => {
     let alive = true;
-    const apply = () => applyBackdrop(backdrop, isDarkMode(themeMode), themeMode).then((r) => alive && useStore.setState({ backdropApplied: r }));
+    const apply = () => applyBackdrop(backdrop, isDarkMode(themeMode), themeMode, opaque).then((r) => alive && useStore.setState({ backdropApplied: r }));
     void apply();
     const mq = window.matchMedia('(prefers-color-scheme: dark)');
     const onChange = () => {
@@ -87,12 +88,12 @@ export default function App() {
     mq.addEventListener('change', onChange);
     return () => { alive = false; mq.removeEventListener('change', onChange); };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [backdrop, themeMode]);
+  }, [backdrop, themeMode, opaque]);
 
   // remembered for the next launch so the first paint already has the right colors
   useEffect(() => {
-    try { localStorage.setItem('app-theme', JSON.stringify({ accent, mode: themeMode, backdrop })); } catch { /* ignore */ }
-  }, [accent, themeMode, backdrop]);
+    try { localStorage.setItem('app-theme', JSON.stringify({ accent, mode: themeMode, backdrop, opaque })); } catch { /* ignore */ }
+  }, [accent, themeMode, backdrop, opaque]);
 
   useEffect(() => { document.documentElement.lang = resolveLang(language); }, [language]);
 
@@ -176,7 +177,8 @@ export default function App() {
       else if (e.key === 'ArrowUp' && !onRange) { e.preventDefault(); s.setVolume(Math.min(1, s.settings.volume + 0.05)); }
       else if (e.key === 'ArrowDown' && !onRange) { e.preventDefault(); s.setVolume(Math.max(0, s.settings.volume - 0.05)); }
       else if (k === 'm') s.toggleMute();
-      else if (e.key === 'Escape') { if (s.mini) void s.toggleMini(); else if (s.showQueue) s.set({ showQueue: false }); }
+      else if (k === 'f' || e.key === 'F11') { e.preventDefault(); void s.toggleFullscreen(); }
+      else if (e.key === 'Escape') { if (s.mini) void s.toggleMini(); else if (s.fullscreen) void s.toggleFullscreen(); else if (s.showQueue) s.set({ showQueue: false }); }
       else if (e.key === '[') rate(-0.25);
       else if (e.key === ']') rate(0.25);
       else if (e.key === ',') engine.frameStep(-1);

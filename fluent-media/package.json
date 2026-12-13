@@ -12,6 +12,7 @@
   "scripts": {
     "dev": "tauri dev",
     "build": "tauri build",
+    "portable": "node scripts/make-portable.mjs",
     "vite:dev": "vite",
     "vite:build": "tsc && vite build",
     "preview": "vite preview",

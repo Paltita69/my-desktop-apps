@@ -31,6 +31,7 @@ export function SeekBar() {
   const seekTimer = useRef<number>();
   const offTimer = useRef<number>();
   const hoverTimer = useRef<number>();
+  const wantT = useRef<number | null>(null);
 
   scrubRef.current = scrub;
 
@@ -81,6 +82,18 @@ export function SeekBar() {
     return { x, t: (x / r.width) * duration };
   };
 
+  /** Ask the preview decoder for the most recently wanted time (one seek at a time) */
+  const seekPreview = () => {
+    const v = prev.current;
+    const t = wantT.current;
+    if (!v || t === null || !isFinite(t) || v.readyState < 1 || v.seeking || engine.el?.seeking) return;
+    wantT.current = null;
+    v.currentTime = t;
+  };
+
+  // a canvas that was just (re)created by hovering again is empty: paint the last frame of the decoder into it
+  useEffect(() => { if (hover) drawPreview(); }, [hover === null]);
+
   const drawPreview = () => {
     const v = prev.current, c = canvas.current;
     if (!v || !c || !v.videoWidth) return;
@@ -96,16 +109,11 @@ export function SeekBar() {
     if (scrub !== null) setScrub(h.t);
     window.clearTimeout(offTimer.current);
     if (!heavy && !previewOn && scrub === null && !hoverTimer.current) hoverTimer.current = window.setTimeout(() => { hoverTimer.current = undefined; setPreviewOn(true); }, 280);
-    window.clearTimeout(seekTimer.current);
-    // the preview is a second decoder on the same file: only drive it once the pointer rests, never while dragging,
-    // and never while the main video is seeking, buffering or has only just finished a seek
+    // the preview follows the pointer: the wanted time is remembered and the (single) preview decoder is asked for it at most
+    // about ten times a second; it never runs while dragging, and it waits while the main video itself is seeking
     if (scrub !== null) return;
-    seekTimer.current = window.setTimeout(() => {
-      const v = prev.current;
-      const main = engine.el;
-      const busy = !main || main.seeking || main.readyState < 3 || performance.now() - engine.lastSeekEnd < 1200;
-      if (v && v.readyState >= 1 && isFinite(h.t) && !busy && !v.seeking) v.currentTime = h.t;
-    }, 220);
+    wantT.current = h.t;
+    if (!seekTimer.current) seekTimer.current = window.setTimeout(() => { seekTimer.current = undefined; seekPreview(); }, 90);
   };
 
   const onLeave = () => {
@@ -123,6 +131,7 @@ export function SeekBar() {
     setScrub(timeAt(e.clientX).t);
     // release the preview decoder before the real seek starts
     window.clearTimeout(seekTimer.current);
+    seekTimer.current = undefined;
     setPreviewOn(false);
   };
   const onUp = (e: React.PointerEvent) => {
@@ -137,7 +146,10 @@ export function SeekBar() {
       onPointerMove={onMove} onPointerDown={onDown} onPointerUp={onUp} onPointerLeave={onLeave}
       onDoubleClick={(e) => e.stopPropagation()}
     >
-      {previewOn && !heavy && <video ref={prev} muted preload="metadata" crossOrigin="anonymous" className="hidden" onSeeked={drawPreview} onLoadedData={drawPreview} />}
+      {previewOn && !heavy && <video
+        ref={prev} muted preload="auto" crossOrigin="anonymous" className="absolute w-px h-px opacity-0 pointer-events-none"
+        onLoadedMetadata={seekPreview} onSeeked={() => { drawPreview(); seekPreview(); }} onLoadedData={() => { drawPreview(); seekPreview(); }}
+      />}
       <div className="relative w-full h-1 rounded-full bg-white/30">
         <div ref={buf} className="absolute inset-y-0 left-0 rounded-full bg-white/35" />
         <div ref={fill} className="absolute inset-y-0 left-0 rounded-full bg-accent-ondark" />

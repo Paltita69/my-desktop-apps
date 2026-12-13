@@ -157,10 +157,10 @@ function InfoDialog({ onClose }: { onClose: () => void }) {
   );
 }
 
-const SHORTCUTS: [string, 'scPlay' | 'scSeek' | 'scSeekBig' | 'scVolume' | 'scMute' | 'scSpeed' | 'scFrame' | 'scNextPrev' | 'scSubs' | 'scSubDelay' | 'scLoop' | 'scShot' | 'scQueue' | 'scRotate' | 'scMini' | 'scPercent' | 'scOpen' | 'scInfo' | 'scExit'][] = [
+const SHORTCUTS: [string, 'scPlay' | 'scSeek' | 'scSeekBig' | 'scVolume' | 'scMute' | 'scSpeed' | 'scFrame' | 'scNextPrev' | 'scSubs' | 'scSubDelay' | 'scLoop' | 'scShot' | 'scQueue' | 'scRotate' | 'scMini' | 'scPercent' | 'scOpen' | 'scInfo' | 'scExit' | 'scFullscreen'][] = [
   ['Space / K', 'scPlay'], ['← / →', 'scSeek'], ['J / L', 'scSeekBig'], ['↑ / ↓', 'scVolume'], ['M', 'scMute'],
   ['[ / ]', 'scSpeed'], [', / .', 'scFrame'], ['Shift+N / Shift+P', 'scNextPrev'], ['C / V', 'scSubs'], ['G / H', 'scSubDelay'], ['A', 'scLoop'],
-  ['S', 'scShot'], ['Q', 'scQueue'], ['R', 'scRotate'], ['T', 'scMini'], ['0 – 9', 'scPercent'], ['Ctrl+O', 'scOpen'], ['I', 'scInfo'], ['Esc', 'scExit'],
+  ['S', 'scShot'], ['Q', 'scQueue'], ['R', 'scRotate'], ['T', 'scMini'], ['0 – 9', 'scPercent'], ['Ctrl+O', 'scOpen'], ['I', 'scInfo'], ['F / F11', 'scFullscreen'], ['Esc', 'scExit'],
 ];
 
 export function Dialogs() {

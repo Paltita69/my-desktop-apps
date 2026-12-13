@@ -307,6 +307,26 @@ fn set_backdrop(window: tauri::WebviewWindow, kind: String, dark: bool) -> Resul
     }
 }
 
+/// Whether "Transparency effects" is on in Windows (true when it cannot be read). Liquid Glass uses it to know when it has to paint
+/// its own base colour instead of relying on the window material.
+#[tauri::command]
+fn get_transparency_enabled() -> bool {
+    #[cfg(windows)]
+    {
+        use winreg::{enums::HKEY_CURRENT_USER, RegKey};
+        RegKey::predef(HKEY_CURRENT_USER)
+            .open_subkey(r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize")
+            .ok()
+            .and_then(|k| k.get_value::<u32, _>("EnableTransparency").ok())
+            .map(|v| v != 0)
+            .unwrap_or(true)
+    }
+    #[cfg(not(windows))]
+    {
+        true
+    }
+}
+
 // ---------- system accent color ----------
 
 /// The Windows accent color as `#RRGGBB` (None when it cannot be read, e.g. not on Windows).
@@ -730,6 +750,7 @@ pub fn run() {
             set_window_tracking,
             set_start_mode,
             set_backdrop,
+            get_transparency_enabled,
             get_system_accent,
             app_ready,
             register_media,

@@ -17,6 +17,8 @@ export function Player() {
   const showQueue = useStore((s) => s.showQueue);
   const mini = useStore((s) => s.mini);
   const liquid = useStore((s) => s.settings.backdrop === 'liquid');
+  // leaving the player (back to the library, closing the video) also leaves full screen
+  useEffect(() => () => { if (useStore.getState().fullscreen) void useStore.getState().toggleFullscreen(); }, []);
   const blocked = useStore((s) => !!s.dialog || !!s.menu);
   const [visible, setVisible] = useState(true);
   const timer = useRef<number>();
