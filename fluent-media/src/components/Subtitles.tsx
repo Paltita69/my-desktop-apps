@@ -14,7 +14,7 @@ function renderSegs(lines: RichSeg[][]) {
   ));
 }
 
-/** Subtitle overlay: synced to the video with its own animation-frame loop (smooth even at 4Hz timeupdate) */
+/** Subtitle overlay: synced to the video with a light 10 Hz check (the video's own timeupdate only fires 4 times a second) */
 export function SubtitleOverlay({ compact }: { compact?: boolean }) {
   const cues = useStore((s) => s.subCues);
   const delay = useStore((s) => s.subDelay);
@@ -26,7 +26,6 @@ export function SubtitleOverlay({ compact }: { compact?: boolean }) {
   useEffect(() => {
     lastKey.current = '';
     if (!cues.length) { setActive([]); return; }
-    let raf = 0;
     let timer = 0;
     const tick = () => {
       const t = (engine.el?.currentTime ?? 0) - delay / 1000;
@@ -36,12 +35,11 @@ export function SubtitleOverlay({ compact }: { compact?: boolean }) {
         lastKey.current = key;
         setActive(list);
       }
-      // per frame while playing; paused, only seeks matter so a slow poll is enough
-      if (playing) raf = requestAnimationFrame(tick);
-      else timer = window.setTimeout(tick, 200);
+      // ten checks a second while playing (a subtitle can be off by at most 100 ms); paused, only seeks matter so a slow poll is enough
+      timer = window.setTimeout(tick, playing ? 100 : 200);
     };
     tick();
-    return () => { cancelAnimationFrame(raf); clearTimeout(timer); };
+    return () => clearTimeout(timer);
   }, [cues, delay, playing]);
 
   if (!active.length) return null;

@@ -55,24 +55,23 @@ export function VideoSurface({ onActivity }: { onActivity: () => void }) {
     };
   }, [cur?.path]);
 
-  // loop A-B + watched progress, per animation frame while playing (idle when paused)
+  // watched progress is saved every 5 s while playing; the A-B loop is checked ~30 times a second, and only while a loop is set
   const playingNow = useStore((s) => s.playing);
+  const loopOn = useStore((s) => s.loopA !== null && s.loopB !== null);
   useEffect(() => {
     if (!playingNow) return;
-    let raf = 0;
-    let lastSave = 0;
-    const tick = (now: number) => {
+    const i = window.setInterval(() => useStore.getState().saveProgress(), 5000);
+    return () => clearInterval(i);
+  }, [playingNow]);
+  useEffect(() => {
+    if (!playingNow || !loopOn) return;
+    const i = window.setInterval(() => {
       const el = ref.current;
       const s = useStore.getState();
-      if (el && !el.paused) {
-        if (s.loopA !== null && s.loopB !== null && el.currentTime >= s.loopB) el.currentTime = s.loopA;
-        if (now - lastSave > 5000) { lastSave = now; s.saveProgress(); }
-      }
-      raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [playingNow]);
+      if (el && !el.paused && s.loopA !== null && s.loopB !== null && el.currentTime >= s.loopB) el.currentTime = s.loopA;
+    }, 30);
+    return () => clearInterval(i);
+  }, [playingNow, loopOn]);
 
   const flashIcon = (icon: IconName) => setFlash({ icon, key: Date.now() });
   const doSkip = (d: number) => {

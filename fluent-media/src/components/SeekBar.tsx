@@ -43,7 +43,13 @@ export function SeekBar() {
   useEffect(() => {
     let raf = 0;
     let lastBuf = 0;
+    let lastPaint = 0;
     const tick = (now: number) => {
+      raf = requestAnimationFrame(tick);
+      // ~20 updates a second are plenty for a 900 px bar (dragging stays at full speed), and nothing is touched while the bar is hidden
+      if (scrubRef.current === null && now - lastPaint < 50) return;
+      lastPaint = now;
+      if (bar.current?.closest('.lg-hide')) return;
       const el = engine.el;
       const d = el && isFinite(el.duration) ? el.duration : 0;
       if (el && d > 0) {
@@ -59,7 +65,6 @@ export function SeekBar() {
           buf.current.style.width = `${Math.min(100, (end / d) * 100)}%`;
         }
       }
-      raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);

@@ -3,6 +3,7 @@ import { useCurrent, useStore } from '../lib/store';
 import { useT } from '../lib/useT';
 import { win } from '../lib/window';
 import { Controls } from './Controls';
+import { GlassSnap } from './GlassSnap';
 import { QueuePanel } from './QueuePanel';
 import { VideoSurface } from './VideoSurface';
 import { WindowControls } from './TitleBar';
@@ -75,6 +76,7 @@ export function Player() {
               onMouseEnter={() => (overUi.current = true)} onMouseLeave={() => (overUi.current = false)}
               onPointerDown={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}
             >
+              {show && !heavyVideo && <GlassSnap />}
               <Controls glass />
             </div>
           </div>

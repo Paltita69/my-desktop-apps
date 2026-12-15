@@ -185,19 +185,21 @@
 :root.dark[data-backdrop='liquid'] .bg-dialog,
 :root.dark[data-backdrop='liquid'] .bg-flyout { box-shadow: inset 0 1.5px 0 rgb(255 255 255 / 0.28), 0 24px 60px rgb(0 0 0 / 0.5); }
 
-/* Playback bar: a floating rounded pill with a blurred, translucent dark layer; it rises from the bottom when it appears and sinks when
-   it hides. The blur is kept cheap: only this strip is blurred, only while it is showing (hidden = no layer at all, visibility: hidden),
-   and for very heavy videos the blur is dropped (.lg-lite). */
+/* Playback bar: a floating rounded pill that rises from the bottom when it appears and sinks when it hides. Its frosted look comes from
+   a tiny picture of the video behind it (<GlassSnap>), stretched and tinted, so there is no live blur at all. When it is hidden it is
+   visibility: hidden (nothing is drawn or computed). The wrapper around it lets clicks through to the video; the pill itself takes them. */
 .lg-bar {
+  position: relative;
+  isolation: isolate;
+  pointer-events: auto;
   width: min(900px, 100%);
   border-radius: 22px;
-  background: rgb(20 20 26 / 0.48);
-  -webkit-backdrop-filter: blur(18px) saturate(1.5);
-  backdrop-filter: blur(18px) saturate(1.5);
+  background: rgb(20 20 26 / 0.6);
   border: 1px solid rgb(255 255 255 / 0.15);
   box-shadow: 0 10px 34px rgb(0 0 0 / 0.45);
   transition: opacity 0.22s ease, transform 0.22s ease;
 }
+.lg-snap { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; border-radius: inherit; pointer-events: none; }
 .lg-bar.lg-hide {
   opacity: 0;
   transform: translateY(12px);
@@ -206,7 +208,7 @@
   transition: opacity 0.22s ease, transform 0.22s ease, visibility 0s linear 0.22s;
 }
 .lg-bar button { border-radius: 999px; }
-.lg-bar.lg-lite { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgb(34 36 46 / 0.78); }
+.lg-bar.lg-lite { background: rgb(34 36 46 / 0.8); }
 
 /* Liquid Glass layout: the interface is made of separate rounded capsules (navigation pane and content) floating over the colour */
 :root[data-backdrop='liquid'] .nav-shell { padding: 0 12px 12px; gap: 12px; }

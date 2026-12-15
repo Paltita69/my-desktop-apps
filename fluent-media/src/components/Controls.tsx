@@ -16,7 +16,6 @@ function TimeLabel({ part }: { part?: 'cur' | 'dur' }) {
   const ref = useRef<HTMLSpanElement>(null);
   // updates the text node directly (no React re-render) and only when the displayed second changes
   useEffect(() => {
-    let raf = 0;
     let last = -1;
     const paint = () => {
       const sec = Math.floor(engine.el?.currentTime ?? 0);
@@ -26,14 +25,9 @@ function TimeLabel({ part }: { part?: 'cur' | 'dur' }) {
       }
     };
     paint();
-    if (!playing) {
-      // paused: only seeks change the time, so poll slowly instead of every frame
-      const i = window.setInterval(paint, 250);
-      return () => clearInterval(i);
-    }
-    const tick = () => { paint(); raf = requestAnimationFrame(tick); };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
+    // the text changes once a second, so four checks a second are enough (no per-frame loop)
+    const i = window.setInterval(paint, 250);
+    return () => clearInterval(i);
   }, [playing]);
   if (part === 'cur') return <span ref={ref} className="text-caption tabular-nums text-white/85 min-w-[40px] whitespace-nowrap">0:00</span>;
   if (part === 'dur') return <span className="text-caption tabular-nums text-white/85 min-w-[40px] text-right whitespace-nowrap">{fmtTime(duration)}</span>;
