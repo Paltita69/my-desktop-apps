@@ -258,10 +258,12 @@ const prefersReduced = reducedMotion;
 
 /** Tells the CSS which material the user picked (`data-material`) and whether the system really draws one behind the window
  *  (`data-backdrop` is "os", or "none" = solid colours) */
-export function applyBackdropAttr(material: BackdropKind, applied: string) {
+export function applyBackdropAttr(material: BackdropKind, applied: string, opaque = false) {
   const el = document.documentElement;
   el.dataset.material = material;
-  el.dataset.backdrop = applied === 'none' ? 'none' : 'os';
+  // opaque window: the system material is off on purpose, so it is not the "no material available" fallback; the style stays
+  el.dataset.backdrop = applied === 'none' && !opaque ? 'none' : 'os';
+  el.dataset.opaque = opaque ? 'true' : 'false';
 }
 
 /** Text size (Settings): every font size is `calc(<px> * var(--fs))`, see tailwind.config.js and index.css */

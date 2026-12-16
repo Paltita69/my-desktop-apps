@@ -668,11 +668,13 @@ export function NowPlaying({ open = true, onClosed }: { open?: boolean; onClosed
             <div className="flex justify-center mt-2"><TransportControls size="lg" /></div>
           </div>
         </div>
-        <div
-          data-np role="separator" aria-orientation="vertical" tabIndex={0} title={tr('npResize')} aria-label={tr('npResize')}
-          className={`np-handle hidden md:flex items-center justify-center cursor-col-resize focus-ring`}
-          onPointerDown={dragStart} onKeyDown={handleKey} onDoubleClick={() => useStore.getState().updateSettings({ npSplit: 58 })}
-        ><i /></div>
+        <div data-np className="np-handle hidden md:flex items-center justify-center">
+          {/* only this small bar resizes the columns (no tooltip, no wide invisible area) */}
+          <div
+            role="separator" aria-orientation="vertical" aria-label={tr('npResize')} tabIndex={0} className="np-grip focus-ring"
+            onPointerDown={dragStart} onKeyDown={handleKey} onDoubleClick={() => useStore.getState().updateSettings({ npSplit: 58 })}
+          ><i /></div>
+        </div>
         <div data-np className="np-panel relative min-h-0 min-w-0 flex flex-col rounded-2xl fl-card !shadow-none !bg-surface-container-low overflow-hidden">
           {/* the visualizer takes the whole panel and the tabs float above it, so nothing is cut off at the top or the bottom */}
           {tab === 'viz' && <div className="absolute inset-0"><Visualizer /></div>}

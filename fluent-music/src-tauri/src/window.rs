@@ -153,6 +153,8 @@ fn normalize_backdrop(kind: &str) -> &'static str {
         "mica-alt" => "mica-alt",
         "smoke" => "smoke",
         "liquid" => "liquid",
+        // no system material at all (an opaque window: the page paints its own base colour)
+        "off" => "off",
         // removed material: Acrylic is the closest
         "frosted" => "acrylic",
         _ => "mica",
@@ -166,7 +168,7 @@ fn backdrop_chain(kind: &str) -> &'static [&'static str] {
         "mica-alt" => &["mica-alt", "mica"],
         "acrylic" => &["acrylic", "blur"],
         "liquid" => &["acrylic", "blur"],
-        "smoke" => &[],
+        "smoke" | "off" => &[],
         _ => &["mica"],
     }
 }
@@ -228,6 +230,9 @@ pub fn apply_backdrop(w: &tauri::WebviewWindow, kind: &str, dark: bool) -> Strin
     let tint: (u8, u8, u8, u8) = (base.0, base.1, base.2, alpha);
     if kind == "smoke" {
         return "smoke".to_string();
+    }
+    if kind == "off" {
+        return "none".to_string();
     }
     for k in backdrop_chain(kind) {
         let ok = match *k {

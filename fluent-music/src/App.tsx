@@ -189,15 +189,26 @@ export default function App() {
   // the colour of the song also washes the window background (see .ambient in index.css)
   useEffect(() => { document.documentElement.dataset.ambient = settings.dynamicColor && current ? 'on' : 'off'; }, [settings.dynamicColor, !!current]);
 
+  // "Transparency effects" is off in Windows: Liquid Glass keeps its own translucent look anyway, over a base colour it paints itself
+  const [reducedT, setReducedT] = useState(() => window.matchMedia('(prefers-reduced-transparency: reduce)').matches);
+  useEffect(() => {
+    const mq = window.matchMedia('(prefers-reduced-transparency: reduce)');
+    const on = () => setReducedT(mq.matches);
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  }, []);
+  // An opaque window needs no system material at all (the blur behind a window nobody can see through is wasted work)
+  const opaque = settings.opaque || settings.uiCoverBg || (settings.backdrop === 'liquid' && reducedT);
+
   // Windows material (Mica / Acrylic / Mica Alt): re-applied when the choice or the light / dark mode changes
   useEffect(() => {
     let alive = true;
     const run = () => {
       const dark = isDarkMode(settings.themeMode);
-      void setBackdrop(settings.backdrop, dark).then((applied) => {
+      void setBackdrop(opaque ? 'off' : settings.backdrop, dark).then((applied) => {
         if (!alive) return;
-        applyBackdropAttr(settings.backdrop, applied);
-        useStore.setState({ backdropApplied: applied });
+        applyBackdropAttr(settings.backdrop, applied, opaque);
+        useStore.setState({ backdropApplied: opaque ? settings.backdrop : applied });
       });
     };
     run();
@@ -205,7 +216,7 @@ export default function App() {
     const onChange = () => settings.themeMode === 'system' && run();
     mq.addEventListener('change', onChange);
     return () => { alive = false; mq.removeEventListener('change', onChange); };
-  }, [settings.backdrop, settings.themeMode]);
+  }, [settings.backdrop, settings.themeMode, opaque]);
 
   // Phông chữ
 
@@ -380,7 +391,7 @@ export default function App() {
   return (
     <div className="h-full relative">
     <div key={lang} className={`h-full flex flex-col text-on-surface relative isolate transition-opacity duration-[400ms] ease-out ${shown ? 'opacity-100' : 'opacity-0'}`}>
-      <div className="material-bg" aria-hidden />
+      {!(uiCoverBg && current?.cover) && <div className="material-bg" aria-hidden />}
       {uiCoverBg && current?.cover && <CoverBackdrop cover={current.cover} mode="blur" move={false} blur={bgBlur} speed={1} base className="ui-cover-bg" />}
       <div className="ambient" aria-hidden />
       <TitleBar />

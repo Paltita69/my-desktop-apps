@@ -15,6 +15,7 @@ export function trackMenu(t: Track, opts: { onPlay?: () => void; onRemoveFromLis
     { divider: true },
     { label: tr('showInFolder'), icon: 'folder_open', onClick: () => reveal(t.path).catch(() => s.showToast(tr('openFolderFail'), undefined, undefined, 'error')) },
     { label: tr('editTags'), icon: 'edit', onClick: () => s.openDialog({ type: 'editTags', id: t.id }) },
+    { label: tr('trimSong'), icon: 'content_cut', onClick: () => s.openDialog({ type: 'trim', id: t.id }) },
     { label: tr('songInfo'), icon: 'info', onClick: () => s.openDialog({ type: 'info', id: t.id }) },
   ];
   if (opts.onRemoveFromList) items.push({ label: opts.removeLabel ?? tr('removeFromList'), icon: 'remove', onClick: opts.onRemoveFromList });

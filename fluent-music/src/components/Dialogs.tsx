@@ -3,6 +3,7 @@ import { tr, type Key } from '../lib/i18n';
 import { Button, Chip, Icon, IconButton, Modal, Segmented, Select, Slider, Switch } from './ui';
 import { Cover } from './Cover';
 import { pickOne } from '../lib/tauri';
+import { TrimDialog } from './TrimDialog';
 import { coverFromBlob, coverFromClipboardApi, coverFromFile, type PickedCover } from '../lib/coverImage';
 import { useStore } from '../lib/store';
 import { EQ_LABELS, EQ_PRESETS, engine } from '../lib/audio';
@@ -371,6 +372,7 @@ export function Dialogs() {
     case 'addToPlaylist': return <AddToPlaylist ids={d.ids} onClose={close} />;
     case 'sleep': return <SleepDialog onClose={close} />;
     case 'editTags': return <EditTagsDialog id={d.id} onClose={close} />;
+    case 'trim': return <TrimDialog id={d.id} onClose={close} />;
     case 'audio': return <AudioDialog onClose={close} />;
     case 'shortcuts': return <ShortcutsDialog onClose={close} />;
     case 'smartEditor': return <SmartEditor id={d.id} onClose={close} />;

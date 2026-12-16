@@ -88,6 +88,8 @@ export interface Settings {
   npBgBlur: number;
   /** the blurred cover of the playing song as the background of the whole window (opaque, no see-through material) */
   uiCoverBg: boolean;
+  /** no see-through window: the system material is switched off and the app paints its own base colour (the style is kept) */
+  opaque: boolean;
   /** the app's own animations: follow Windows, or always on / always off */
   motion: 'system' | 'on' | 'off';
   npTab: NpTab;
@@ -140,6 +142,7 @@ export const defaultSettings: Settings = {
   npBgSpeed: 4,
   npBgBlur: 3,
   uiCoverBg: false,
+  opaque: false,
   motion: 'system',
   npTab: 'lyrics',
   volume: 0.8,
@@ -258,4 +261,5 @@ export type Dialog =
   | { type: 'audio' }
   | { type: 'shortcuts' }
   | { type: 'smartEditor'; id?: string }
-  | { type: 'editTags'; id: string };
+  | { type: 'editTags'; id: string }
+  | { type: 'trim'; id: string };

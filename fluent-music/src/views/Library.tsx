@@ -28,20 +28,36 @@ function Row({ title, children }: { title: string; children: React.ReactNode }) 
   );
 }
 
+/** The progress line of the hero card: it alone follows the playback position (4 times a second), the rest of Home does not re-render */
+function HeroProgress() {
+  const position = useStore((s) => s.position);
+  const duration = useStore((s) => s.duration);
+  if (duration <= 0) return null;
+  const pct = Math.min(100, (position / duration) * 100);
+  return (
+    <div className="mt-3 flex items-center gap-3 max-w-md text-label-md opacity-80 tabular-nums">
+      <span>{fmtTime(position)}</span>
+      <div className="flex-1 h-1.5 rounded-full bg-on-surface/15 overflow-hidden"><div className="h-full rounded-full bg-primary transition-[width] duration-slower" style={{ width: `${pct}%` }} /></div>
+      <span>{fmtTime(duration)}</span>
+    </div>
+  );
+}
+
 /** Big card at the top of Home: pick up where you stopped, plus one-tap shortcuts */
 function HomeHero({ all }: { all: Track[] }) {
   const cur = useCurrent();
   const playing = useStore((s) => s.isPlaying);
-  const position = useStore((s) => s.position);
-  const duration = useStore((s) => s.duration);
   const liked = useStore((s) => s.liked);
   const plays = useStore((s) => s.plays);
   const history = useStore((s) => s.history);
   const { playTracks, togglePlay, nav } = useStore.getState();
   const show = cur ?? all[0];
-  const pct = cur && duration > 0 ? Math.min(100, (position / duration) * 100) : 0;
-  const likedIds = all.filter((t) => liked[t.id]).map((t) => t.id);
-  const topIds = Object.entries(plays).filter(([id]) => all.some((t) => t.id === id)).sort((a, b) => b[1] - a[1]).slice(0, 50).map(([id]) => id);
+  // memoised: this card used to be rebuilt (with a search through the whole library for every played song) several times a second
+  const likedIds = useMemo(() => all.filter((t) => liked[t.id]).map((t) => t.id), [all, liked]);
+  const topIds = useMemo(() => {
+    const known = new Set(all.map((t) => t.id));
+    return Object.entries(plays).filter(([id]) => known.has(id)).sort((a, b) => b[1] - a[1]).slice(0, 50).map(([id]) => id);
+  }, [all, plays]);
   const shuffleAll = () => playTracks(shuffled(all.map((t) => t.id)), 0);
   const randomAlbum = () => {
     const byAlbum = new Map<string, Track[]>();
@@ -58,7 +74,8 @@ function HomeHero({ all }: { all: Track[] }) {
   ];
   return (
     <div className="px-8 pb-6 stagger">
-      <div className="relative overflow-hidden rounded-2xl bg-primary-container text-on-surface border border-card-stroke p-6 flex items-center gap-6">
+      <div className="relative overflow-hidden rounded-2xl fl-card text-on-surface p-6 flex items-center gap-6">
+        <div className="absolute inset-0 bg-primary-container/30 pointer-events-none" aria-hidden />
         <div className="relative shrink-0">
           <Cover track={show} eager className={`w-36 h-36 rounded-xl shadow-lg`} iconSize={56} />
         </div>
@@ -66,13 +83,7 @@ function HomeHero({ all }: { all: Track[] }) {
           <div className="text-label-lg uppercase tracking-wide opacity-75">{cur ? tr('continueListening') : tr('homePick')}</div>
           <div className="truncate text-headline-sm mt-0.5">{show?.title}</div>
           <div className="truncate text-body-lg opacity-80">{show ? `${show.artist} • ${show.album}` : ''}</div>
-          {cur && duration > 0 && (
-            <div className="mt-3 flex items-center gap-3 max-w-md text-label-md opacity-80 tabular-nums">
-              <span>{fmtTime(position)}</span>
-              <div className="flex-1 h-1.5 rounded-full bg-on-surface/15 overflow-hidden"><div className="h-full rounded-full bg-primary transition-[width] duration-slower" style={{ width: `${pct}%` }} /></div>
-              <span>{fmtTime(duration)}</span>
-            </div>
-          )}
+          {cur && <HeroProgress />}
           <div className="flex flex-wrap gap-3 mt-4">
             <Button size="md" icon={cur && playing ? 'pause' : 'play_arrow'} onClick={() => (cur ? togglePlay() : show && playTracks(all.map((t) => t.id), 0))}>{cur && playing ? tr('pause') : cur ? tr('resume') : tr('play')}</Button>
             <Button size="md" variant="outlined" className="" icon="shuffle" onClick={shuffleAll}>{tr('qaShuffleAll')}</Button>

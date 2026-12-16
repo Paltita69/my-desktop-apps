@@ -242,14 +242,15 @@ html[data-material='smoke'] .win-layer { border-left-color: rgba(255, 255, 255, 
 
 /* nothing drawn by the system (old Windows): solid colours */
 html[data-backdrop='none'] .material-bg { background-color: rgb(var(--fl-surface)); }
-html[data-backdrop='none'][data-material='liquid'] { --fl-layer: rgba(255, 255, 255, 0.55); --fl-bar: rgba(255, 255, 255, 0.6); }
-html[data-backdrop='none'][data-material='liquid'].dark { --fl-layer: rgba(60, 62, 70, 0.55); --fl-bar: rgba(50, 52, 60, 0.6); }
+html[data-backdrop='none'][data-material='liquid'] { --fl-layer: rgba(255, 255, 255, 0.3); --fl-bar: rgba(255, 255, 255, 0.36); }
+html[data-backdrop='none'][data-material='liquid'].dark { --fl-layer: rgba(16, 18, 28, 0.42); --fl-bar: rgba(16, 18, 28, 0.5); }
 
 @media (prefers-reduced-transparency: reduce) {
-  html[data-material] { --fl-layer: #f9f9f9; --fl-bar: #f9f9f9; }
-  html[data-material].dark { --fl-layer: #282828; --fl-bar: #2b2b2b; }
-  .material-bg::after { display: none; }
-  html[data-material] .win-layer, html[data-material] .app-nav, html[data-material] .win-bar { background-image: none; }
+  /* Liquid Glass is excluded: it keeps its translucent look whatever Windows' own transparency setting says */
+  html[data-material]:not([data-material='liquid']) { --fl-layer: #f9f9f9; --fl-bar: #f9f9f9; }
+  html[data-material].dark:not([data-material='liquid']) { --fl-layer: #282828; --fl-bar: #2b2b2b; }
+  html:not([data-material='liquid']) .material-bg::after { display: none; }
+  html[data-material]:not([data-material='liquid']) .win-layer, html[data-material]:not([data-material='liquid']) .app-nav, html[data-material]:not([data-material='liquid']) .win-bar { background-image: none; }
 }
 html[data-backdrop='none'] { --fl-layer: #f9f9f9; --fl-bar: #f9f9f9; }
 html[data-backdrop='none'].dark { --fl-layer: #282828; --fl-bar: #2b2b2b; }
@@ -621,9 +622,10 @@ html[data-motion='reduce'] .np-fx i { animation: none; }
 /* Now Playing: two resizable columns with a drag handle between them */
 .np-grid { display: grid; grid-template-columns: 1fr; }
 @media (min-width: 768px) { .np-grid { grid-template-columns: minmax(320px, var(--np-l, 58fr)) 40px minmax(280px, var(--np-r, 42fr)); } }
-.np-handle { touch-action: none; }
-.np-handle i { display: block; width: 4px; height: 56px; border-radius: 999px; background: rgb(var(--fl-on-surface) / 0.18); transition: height var(--dur-normal) var(--ease-decel), background-color var(--dur-fast) linear; }
-.np-handle:hover i, .np-handle:focus-visible i, .np-handle.on i { height: 96px; background: rgb(var(--fl-primary) / 0.7); }
+.np-handle { pointer-events: none; }
+.np-grip { pointer-events: auto; touch-action: none; display: flex; align-items: center; justify-content: center; width: 18px; height: 72px; border-radius: 999px; cursor: col-resize; }
+.np-grip i { display: block; width: 4px; height: 56px; border-radius: 999px; background: rgb(var(--fl-on-surface) / 0.18); transition: height var(--dur-normal) var(--ease-decel), background-color var(--dur-fast) linear; }
+.np-grip:hover i, .np-grip:focus-visible i, .np-grip.on i { height: 96px; background: rgb(var(--fl-primary) / 0.7); }
 
 /* Liquid Glass for floating things: the round "..." button on cards, "back to top", and every menu / flyout */
 html[data-material='liquid'] .glass-chip,
@@ -687,3 +689,7 @@ html[data-material='liquid'].dark .fl-dialog {
 .np-bg-base { position: absolute; inset: 0; background: rgb(var(--fl-surface)); }
 .ui-cover-bg { z-index: -2; }
 .ui-cover-bg .np-bg-dim { background: rgb(var(--fl-surface) / 0.4); }
+
+/* Opaque window (setting) or Liquid Glass without Windows' transparency: the app paints its own base colour and keeps its style on top */
+html[data-opaque='true'] .material-bg,
+html[data-backdrop='none'][data-material='liquid'] .material-bg { background-color: rgb(var(--fl-surface)); }

@@ -73,6 +73,14 @@ export const setGlobalHotkeys = (enabled: boolean) => invoke<boolean>('set_globa
 export const watchFolders = (paths: string[], enabled: boolean) => invoke<void>('watch_folders', { paths, enabled }).catch(() => undefined);
 
 export interface TagEdit { title: string; artist: string; album: string; albumArtist: string; genre: string; year: number; trackNo: number; coverData?: string; removeCover?: boolean }
+export const readAudioRaw = (path: string) => invoke<ArrayBuffer>('read_audio_raw', { path });
+export const trimTargetPath = (path: string) => invoke<string>('trim_target_path', { path });
+export const saveAudioBytes = (path: string, bytes: Uint8Array) => {
+  const utf8 = new TextEncoder().encode(path);
+  let bin = '';
+  utf8.forEach((b) => { bin += String.fromCharCode(b); });
+  return invoke<string>('save_audio_bytes', bytes, { headers: { 'x-path': btoa(bin) } });
+};
 export const readFileBase64 = (path: string) => invoke<string>('read_file_base64', { path });
 export const writeTags = (path: string, edit: TagEdit) => invoke<Track>('write_tags', { path, edit });
 
