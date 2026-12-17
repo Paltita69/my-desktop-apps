@@ -1,6 +1,7 @@
 #![allow(unused_imports)]
 mod lyrics;
 mod scan;
+mod trim;
 mod state;
 mod system;
 mod util;
@@ -173,6 +174,8 @@ pub fn run() {
             scan::trim_target_path,
             scan::save_audio_bytes,
             scan::delete_audio_file,
+            scan::trim_mp3,
+            scan::encode_flac_bytes,
             state::load_state,
             state::save_state,
             state::is_dir,

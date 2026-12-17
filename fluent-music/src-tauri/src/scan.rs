@@ -522,22 +522,28 @@ pub async fn read_audio_raw(path: String) -> Result<tauri::ipc::Response, String
     .map_err(|e| e.to_string())?
 }
 
-/// A free file name for the trimmed copy: "<name> (trim).wav" next to the original, numbered when it already exists
-/// (when the original is going to be replaced, "<name>.wav" if that name is free).
+/// A free file name for the trimmed copy, next to the original: "<name> (trim).<ext>", numbered when it already exists. The copy keeps
+/// the format of the original when it can be cut without a big loss (MP3, FLAC, WAV); other formats are saved as WAV.
+/// When the original is going to be replaced, "<name>.<ext>" is used when that name is free (or the original itself: same format).
 #[tauri::command]
 pub fn trim_target_path(path: String, replace: Option<bool>) -> Result<String, String> {
     let p = PathBuf::from(&path);
     let dir = p.parent().ok_or_else(|| "no folder".to_string())?;
     let stem = p.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| "audio".to_string());
+    let ext = p.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
+    let same_format = matches!(ext.as_str(), "mp3" | "flac" | "wav");
+    let out_ext = if same_format { ext.clone() } else { "wav".to_string() };
     if replace.unwrap_or(false) {
-        // replacing the original: the new WAV takes the same name (with the .wav extension) when that name is free
-        let same = dir.join(format!("{stem}.wav"));
+        if same_format {
+            return Ok(path); // the original is overwritten in place
+        }
+        let same = dir.join(format!("{stem}.{out_ext}"));
         if !same.exists() {
             return Ok(same.to_string_lossy().to_string());
         }
     }
     for n in 0..1000 {
-        let name = if n == 0 { format!("{stem} (trim).wav") } else { format!("{stem} (trim {}).wav", n + 1) };
+        let name = if n == 0 { format!("{stem} (trim).{out_ext}") } else { format!("{stem} (trim {}).{out_ext}", n + 1) };
         let candidate = dir.join(name);
         if !candidate.exists() {
             return Ok(candidate.to_string_lossy().to_string());
@@ -546,29 +552,101 @@ pub fn trim_target_path(path: String, replace: Option<bool>) -> Result<String, S
     Err("no free file name".to_string())
 }
 
-/// Writes the trimmed WAV (raw bytes in the body, the target path as base64 in the `x-path` header). It only overwrites an existing
-/// .wav file when the `x-overwrite: 1` header says so (replacing the original song).
+/// "<dir>/<name>.part.<ext>": where a file is written before it takes its final name (so a failure never damages an existing file)
+fn part_path(target: &Path) -> PathBuf {
+    let stem = target.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_default();
+    let ext = target.extension().map(|e| e.to_string_lossy().to_string()).unwrap_or_default();
+    target.with_file_name(format!("{stem}.part.{ext}"))
+}
+
+/// Gives the finished `part` file its tags (copied from `from`) and its final name
+fn finish_audio(part: &Path, target: &Path, from: Option<&Path>, overwrite: bool) -> Result<(), String> {
+    if target.exists() && !overwrite {
+        let _ = fs::remove_file(part);
+        return Err("the file already exists".to_string());
+    }
+    if let Some(f) = from {
+        // best effort: a song without readable tags is still saved
+        let _ = crate::trim::copy_tags(f, part);
+    }
+    fs::rename(part, target).map_err(|e| {
+        let _ = fs::remove_file(part);
+        e.to_string()
+    })
+}
+
+fn header_str(request: &tauri::ipc::Request<'_>, name: &str) -> Option<String> {
+    request.headers().get(name).and_then(|v| v.to_str().ok()).map(|s| s.to_string())
+}
+
+fn header_path(request: &tauri::ipc::Request<'_>, name: &str) -> Result<Option<PathBuf>, String> {
+    match header_str(request, name) {
+        None => Ok(None),
+        Some(b64) => {
+            let bytes = STANDARD.decode(b64.as_bytes()).map_err(|e| e.to_string())?;
+            Ok(Some(PathBuf::from(String::from_utf8(bytes).map_err(|e| e.to_string())?)))
+        }
+    }
+}
+
+/// Writes a trimmed WAV (raw bytes in the body; headers: `x-path` = target as base64, `x-from` = original song as base64 so its tags
+/// and cover are copied, `x-overwrite: 1` to replace an existing file). Returns the path.
 #[tauri::command]
 pub fn save_audio_bytes(request: tauri::ipc::Request<'_>) -> Result<String, String> {
     let tauri::ipc::InvokeBody::Raw(data) = request.body() else {
         return Err("no data".to_string());
     };
-    let header = request
-        .headers()
-        .get("x-path")
-        .and_then(|v| v.to_str().ok())
-        .ok_or_else(|| "no path".to_string())?;
-    let path = String::from_utf8(STANDARD.decode(header.as_bytes()).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
-    let p = PathBuf::from(&path);
-    if p.extension().map(|e| e.to_string_lossy().to_lowercase()).as_deref() != Some("wav") {
+    let target = header_path(&request, "x-path")?.ok_or_else(|| "no path".to_string())?;
+    let from = header_path(&request, "x-from")?;
+    if target.extension().map(|e| e.to_string_lossy().to_lowercase()).as_deref() != Some("wav") {
         return Err("only .wav files".to_string());
     }
-    let overwrite = request.headers().get("x-overwrite").and_then(|v| v.to_str().ok()) == Some("1");
-    if p.exists() && !overwrite {
-        return Err("the file already exists".to_string());
+    let overwrite = header_str(&request, "x-overwrite").as_deref() == Some("1");
+    let part = part_path(&target);
+    fs::write(&part, data).map_err(|e| e.to_string())?;
+    finish_audio(&part, &target, from.as_deref(), overwrite)?;
+    Ok(target.to_string_lossy().to_string())
+}
+
+/// Encodes 16-bit PCM (raw little-endian bytes in the body; headers `x-rate`, `x-channels` plus the same `x-path`, `x-from`,
+/// `x-overwrite` as above) into a lossless FLAC with the tags of the original.
+#[tauri::command]
+pub fn encode_flac_bytes(request: tauri::ipc::Request<'_>) -> Result<String, String> {
+    let tauri::ipc::InvokeBody::Raw(data) = request.body() else {
+        return Err("no data".to_string());
+    };
+    let target = header_path(&request, "x-path")?.ok_or_else(|| "no path".to_string())?;
+    let from = header_path(&request, "x-from")?;
+    if target.extension().map(|e| e.to_string_lossy().to_lowercase()).as_deref() != Some("flac") {
+        return Err("only .flac files".to_string());
     }
-    fs::write(&p, data).map_err(|e| e.to_string())?;
-    Ok(path)
+    let rate: usize = header_str(&request, "x-rate").and_then(|v| v.parse().ok()).unwrap_or(44100);
+    let channels: usize = header_str(&request, "x-channels").and_then(|v| v.parse().ok()).unwrap_or(2);
+    let overwrite = header_str(&request, "x-overwrite").as_deref() == Some("1");
+    let pcm: Vec<i16> = data.chunks_exact(2).map(|c| i16::from_le_bytes([c[0], c[1]])).collect();
+    let flac = crate::trim::encode_flac(&pcm, channels.clamp(1, 2), rate)?;
+    let part = part_path(&target);
+    fs::write(&part, flac).map_err(|e| e.to_string())?;
+    finish_audio(&part, &target, from.as_deref(), overwrite)?;
+    Ok(target.to_string_lossy().to_string())
+}
+
+/// Cuts an MP3 without re-encoding (no loss of quality): keeps only the `keep` ranges (seconds), copies the tags and cover of the
+/// original and writes the result to `target` (which may be the original itself).
+#[tauri::command]
+pub async fn trim_mp3(path: String, target: String, keep: Vec<(f64, f64)>, overwrite: bool) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || -> Result<String, String> {
+        let src = PathBuf::from(&path);
+        let dst = PathBuf::from(&target);
+        let data = fs::read(&src).map_err(|e| e.to_string())?;
+        let cut = crate::trim::cut_mp3(&data, &keep)?;
+        let part = part_path(&dst);
+        fs::write(&part, cut).map_err(|e| e.to_string())?;
+        finish_audio(&part, &dst, Some(&src), overwrite)?;
+        Ok(target)
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 /// Deletes an audio file (used when a trimmed copy replaces the original song).

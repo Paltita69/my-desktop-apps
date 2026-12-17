@@ -437,6 +437,17 @@ class Engine {
     this.active.audio.pause();
   }
 
+  /** Lets go of the files of both decks (Windows will not replace or delete a file that is still open) */
+  release() {
+    this.wantPlay = false;
+    this.finishFade();
+    for (const d of this.decks) {
+      d.audio.pause();
+      d.audio.removeAttribute('src');
+      d.audio.load();
+    }
+  }
+
   toggle() {
     if (this.active.audio.paused) void this.play();
     else this.pause();

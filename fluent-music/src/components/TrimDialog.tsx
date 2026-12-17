@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { tr } from '../lib/i18n';
-import { Button, IconButton, Modal, Slider, Switch } from './ui';
+import { Button, IconButton, Modal, Segmented, Slider, Switch } from './ui';
 import { useStore } from '../lib/store';
 import { engine } from '../lib/audio';
-import { deleteAudioFile, readAudioRaw, reveal, saveAudioBytes, trimTargetPath } from '../lib/tauri';
+import { deleteAudioFile, encodeFlacBytes, readAudioRaw, reveal, saveAudioBytes, trimMp3, trimTargetPath } from '../lib/tauri';
 
 const MAX_SECONDS = 30 * 60;
 const MIN_SEL = 0.05;
@@ -11,28 +11,42 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const norm = (p: string) => p.replace(/\\/g, '/').toLowerCase();
 
-/** 16-bit PCM WAV of the part [from, to] of a decoded song (stereo at most) */
-function encodeWav(buf: AudioBuffer, from: number, to: number): Uint8Array {
-  const sr = buf.sampleRate;
+type Keep = [number, number][];
+interface Pcm { pcm: Int16Array; ch: number; rate: number }
+
+/** 16-bit interleaved PCM (stereo at most) of the kept ranges of a decoded song, one after the other */
+function toPcm16(buf: AudioBuffer, keep: Keep): Pcm {
+  const rate = buf.sampleRate;
   const ch = Math.min(2, buf.numberOfChannels);
-  const i0 = Math.floor(from * sr);
-  const n = Math.max(0, Math.min(buf.length, Math.ceil(to * sr)) - i0);
-  const out = new Uint8Array(44 + n * ch * 2);
-  const dv = new DataView(out.buffer);
-  const w = (o: number, s: string) => { for (let i = 0; i < s.length; i++) dv.setUint8(o + i, s.charCodeAt(i)); };
-  w(0, 'RIFF'); dv.setUint32(4, 36 + n * ch * 2, true); w(8, 'WAVE'); w(12, 'fmt ');
-  dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, ch, true); dv.setUint32(24, sr, true);
-  dv.setUint32(28, sr * ch * 2, true); dv.setUint16(32, ch * 2, true); dv.setUint16(34, 16, true);
-  w(36, 'data'); dv.setUint32(40, n * ch * 2, true);
+  const ranges = keep
+    .map(([a, b]) => [Math.max(0, Math.floor(a * rate)), Math.min(buf.length, Math.ceil(b * rate))] as const)
+    .filter(([a, b]) => b > a);
+  const n = ranges.reduce((sum, [a, b]) => sum + (b - a), 0);
+  const pcm = new Int16Array(n * ch);
   const chans = Array.from({ length: ch }, (_, c) => buf.getChannelData(c));
-  let o = 44;
-  for (let i = 0; i < n; i++) {
-    for (let c = 0; c < ch; c++) {
-      const v = Math.max(-1, Math.min(1, chans[c][i0 + i]));
-      dv.setInt16(o, v < 0 ? v * 0x8000 : v * 0x7fff, true);
-      o += 2;
+  let o = 0;
+  for (const [a, b] of ranges) {
+    for (let i = a; i < b; i++) {
+      for (let c = 0; c < ch; c++) {
+        const v = Math.max(-1, Math.min(1, chans[c][i]));
+        pcm[o++] = v < 0 ? v * 0x8000 : v * 0x7fff;
+      }
     }
   }
+  return { pcm, ch, rate };
+}
+
+/** A WAV file around that PCM */
+function wavBytes(p: Pcm): Uint8Array {
+  const data = new Uint8Array(p.pcm.buffer, p.pcm.byteOffset, p.pcm.byteLength);
+  const out = new Uint8Array(44 + data.length);
+  const dv = new DataView(out.buffer);
+  const w = (o: number, s: string) => { for (let i = 0; i < s.length; i++) dv.setUint8(o + i, s.charCodeAt(i)); };
+  w(0, 'RIFF'); dv.setUint32(4, 36 + data.length, true); w(8, 'WAVE'); w(12, 'fmt ');
+  dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, p.ch, true); dv.setUint32(24, p.rate, true);
+  dv.setUint32(28, p.rate * p.ch * 2, true); dv.setUint16(32, p.ch * 2, true); dv.setUint16(34, 16, true);
+  w(36, 'data'); dv.setUint32(40, data.length, true);
+  out.set(data, 44);
   return out;
 }
 
@@ -90,6 +104,7 @@ export function TrimDialog({ id, onClose }: { id: string; onClose: () => void })
   const [view, setView] = useState<[number, number]>([0, 0]);
   const [busy, setBusy] = useState(false);
   const [playing, setPlaying] = useState(false);
+  const [mode, setMode] = useState<'keep' | 'cut'>('keep'); // keep the selection, or delete it and keep the rest
   const [replace, setReplace] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const cv = useRef<HTMLCanvasElement>(null);
@@ -112,7 +127,8 @@ export function TrimDialog({ id, onClose }: { id: string; onClose: () => void })
       if (t.duration > MAX_SECONDS) { setErr(tr('trimTooLong')); return; }
       try {
         const raw = await readAudioRaw(t.path);
-        const ac = new AudioContext();
+        let ac: AudioContext;
+        try { ac = new AudioContext({ sampleRate: t.sampleRate > 0 ? t.sampleRate : undefined }); } catch { ac = new AudioContext(); }
         const b = await ac.decodeAudioData(raw);
         void ac.close();
         if (off) return;
@@ -152,7 +168,8 @@ export function TrimDialog({ id, onClose }: { id: string; onClose: () => void })
     for (let i = 0; i < cols; i++) {
       const x = i * bw;
       const inside = x + bw >= x0 && x <= x1;
-      g.fillStyle = inside ? `rgb(${rgb})` : `rgba(${rgb},0.25)`;
+      const kept = mode === 'keep' ? inside : !inside;
+      g.fillStyle = kept ? `rgb(${rgb})` : `rgba(${rgb},0.25)`;
       const bh = Math.max(1.5, peaks[i] * wh * 0.92);
       g.fillRect(x, (wh - bh) / 2, Math.max(1, bw - 0.3), bh);
     }
@@ -169,7 +186,7 @@ export function TrimDialog({ id, onClose }: { id: string; onClose: () => void })
       g.textAlign = k === 0 ? 'left' : k === 4 ? 'right' : 'center';
       g.fillText(label, (w * k) / 4 + (k === 0 ? 2 : k === 4 ? -2 : 0), h - 1);
     }
-  }, [pyr, buf, range, view]);
+  }, [pyr, buf, range, view, mode]);
 
   // ----- zoom (mouse wheel and buttons) -----
   const zoomAt = (factor: number, centre: number) => {
@@ -239,6 +256,11 @@ export function TrimDialog({ id, onClose }: { id: string; onClose: () => void })
   const dur = buf?.duration ?? 0;
   const span = view[1] - view[0];
   const zoomed = dur > 0 && span < dur - 0.01;
+  const sameFormat = /\.(mp3|flac|wav)$/i.test(t.path);
+
+  const keepList = (): Keep =>
+    (mode === 'keep' ? [[range[0], range[1]]] : [[0, range[0]], [range[1], dur]] as Keep).filter(([a, b]) => b - a > 0.02) as Keep;
+  const keptSeconds = keepList().reduce((sum, [a, b]) => sum + (b - a), 0);
 
   const togglePreview = () => {
     if (!buf) return;
@@ -249,41 +271,59 @@ export function TrimDialog({ id, onClose }: { id: string; onClose: () => void })
     src.buffer = buf;
     src.connect(ac.destination);
     src.onended = () => stopPreview();
-    src.start(0, range[0], range[1] - range[0]);
-    player.current = { ac, src };
+    // the kept parts are played one after the other, as they will sound in the saved song
+    const parts = keepList();
+    if (!parts.length) { void ac.close(); return; }
+    let when = ac.currentTime + 0.05;
+    let last = src;
+    parts.forEach(([a, b], i) => {
+      const node = i === 0 ? src : ac.createBufferSource();
+      if (i > 0) { node.buffer = buf; node.connect(ac.destination); }
+      node.start(when, a, b - a);
+      when += b - a;
+      last = node;
+    });
+    last.onended = () => stopPreview();
+    src.onended = null;
+    player.current = { ac, src: last };
     setPlaying(true);
   };
 
   const save = async () => {
     if (!buf) return;
     if (replace && !confirming) { setConfirming(true); return; }
+    const keep = keepList();
+    if (!keep.length) { useStore.getState().showToast(tr('trimFailed'), undefined, undefined, 'error'); return; }
     stopPreview();
     setBusy(true);
     const st = useStore.getState();
     try {
-      const wav = encodeWav(buf, range[0], range[1]);
-      const isWav = /\.wav$/i.test(t.path);
-      if (replace && isWav) {
-        // already a WAV: the file is overwritten in place
-        await saveAudioBytes(t.path, wav, true);
-        await st.openPaths([t.path], false); // the library reads the new length
-        st.showToast(tr('trimReplaced', { name: t.title }), undefined, undefined, 'success');
+      const sameFormat = /\.(mp3|flac|wav)$/i.test(t.path); // these are saved in their own format; the others as WAV
+      const target = await trimTargetPath(t.path, replace);
+      const overwrite = replace && sameFormat; // the target is then the original file itself
+      const ext = (target.split('.').pop() ?? '').toLowerCase();
+      // Windows will not replace or delete a file that is still open: let go of it if it is the song that is playing
+      const cur = st.byId[st.queue[st.index]];
+      if (replace && cur?.id === t.id) engine.release();
+      if (ext === 'mp3') {
+        await trimMp3(t.path, target, keep, overwrite); // cut at frame boundaries, no re-encoding, tags and cover copied
+      } else if (ext === 'flac') {
+        const p = toPcm16(buf, keep);
+        await encodeFlacBytes(target, new Uint8Array(p.pcm.buffer, p.pcm.byteOffset, p.pcm.byteLength), p.rate, p.ch, overwrite, t.path);
       } else {
-        const target = await trimTargetPath(t.path, replace);
-        await saveAudioBytes(target, wav, false);
-        await st.openPaths([target], false); // the new file joins the library
-        const name = target.split(/[\\/]/).pop() ?? target;
-        if (replace) {
-          // the new file takes over the favourites, play counts and playlists of the old one, and the old file is removed
-          const fresh = Object.values(useStore.getState().byId).find((x) => norm(x.path) === norm(target));
-          if (!fresh) throw new Error('the new file was not added');
-          useStore.getState().mergeDuplicates([[fresh.id, t.id]]);
-          await deleteAudioFile(t.path);
-          useStore.getState().showToast(tr('trimReplaced', { name }), undefined, undefined, 'success');
-        } else {
-          useStore.getState().showToast(tr('trimDone', { name }), tr('showInFolder'), () => { void reveal(target); });
-        }
+        await saveAudioBytes(target, wavBytes(toPcm16(buf, keep)), overwrite, t.path);
       }
+      await st.openPaths([target], false); // the library reads the new file (or the new length of the replaced one)
+      const name = target.split(/[\\/]/).pop() ?? target;
+      if (replace && !sameFormat) {
+        // the new file takes over the favourites, play counts and playlists of the old one, and the old file is removed
+        const fresh = Object.values(useStore.getState().byId).find((x) => norm(x.path) === norm(target));
+        if (!fresh) throw new Error('the new file was not added');
+        useStore.getState().mergeDuplicates([[fresh.id, t.id]]);
+        await deleteAudioFile(t.path);
+      }
+      if (replace) useStore.getState().showToast(tr('trimReplaced', { name }), undefined, undefined, 'success');
+      else useStore.getState().showToast(tr('trimDone', { name }), tr('showInFolder'), () => { void reveal(target); });
       onClose();
     } catch {
       useStore.getState().showToast(tr('trimFailed'), undefined, undefined, 'error');
@@ -320,6 +360,7 @@ export function TrimDialog({ id, onClose }: { id: string; onClose: () => void })
               onChange={(v) => setView([v, v + span])}
             />
           )}
+          <Segmented value={mode} onChange={(v) => { stopPreview(); setMode(v); }} options={[{ value: 'keep', label: tr('trimModeKeep'), icon: 'content_cut' }, { value: 'cut', label: tr('trimModeCut'), icon: 'delete' }]} />
           <div className="flex items-center gap-1 flex-wrap">
             <IconButton icon="zoom_out" title={tr('trimZoomOut')} onClick={() => zoomAt(1 / 1.6, (view[0] + view[1]) / 2)} disabled={!zoomed && false} />
             <IconButton icon="zoom_in" title={tr('trimZoomIn')} onClick={() => zoomAt(1.6, (view[0] + view[1]) / 2)} />
@@ -330,7 +371,7 @@ export function TrimDialog({ id, onClose }: { id: string; onClose: () => void })
           <div className="flex items-center gap-4 flex-wrap text-body-md tabular-nums">
             <span>{tr('trimStart')}: <b>{fmt(range[0])}</b></span>
             <span>{tr('trimEnd')}: <b>{fmt(range[1])}</b></span>
-            <span className="text-on-surface-variant">{tr('trimLength', { t: fmt(range[1] - range[0]) })}</span>
+            <span className="text-on-surface-variant">{tr('trimLength', { t: fmt(keptSeconds) })}</span>
             <div className="ml-auto"><Button variant="tonal" icon={playing ? 'pause' : 'play_arrow'} onClick={togglePreview}>{playing ? tr('trimStopPreview') : tr('trimPreview')}</Button></div>
           </div>
           <p className="text-body-sm text-on-surface-variant">{tr('trimDrag')}</p>
@@ -339,6 +380,7 @@ export function TrimDialog({ id, onClose }: { id: string; onClose: () => void })
             <span className="text-body-md">{tr('trimReplace')}</span>
           </div>
           {replace && <p className="text-body-sm text-error">{tr('trimReplaceWarn')}</p>}
+          {!sameFormat && <p className="text-body-sm text-on-surface-variant">{tr('trimWavNote')}</p>}
           {!replace && <p className="text-body-sm text-on-surface-variant">{tr('trimNote')}</p>}
         </div>
       )}

@@ -76,12 +76,19 @@ export interface TagEdit { title: string; artist: string; album: string; albumAr
 export const readAudioRaw = (path: string) => invoke<ArrayBuffer>('read_audio_raw', { path });
 export const trimTargetPath = (path: string, replace = false) => invoke<string>('trim_target_path', { path, replace });
 export const deleteAudioFile = (path: string) => invoke<void>('delete_audio_file', { path });
-export const saveAudioBytes = (path: string, bytes: Uint8Array, overwrite = false) => {
-  const utf8 = new TextEncoder().encode(path);
+const b64utf8 = (text: string) => {
   let bin = '';
-  utf8.forEach((b) => { bin += String.fromCharCode(b); });
-  return invoke<string>('save_audio_bytes', bytes, { headers: { 'x-path': btoa(bin), 'x-overwrite': overwrite ? '1' : '0' } });
+  new TextEncoder().encode(text).forEach((b) => { bin += String.fromCharCode(b); });
+  return btoa(bin);
 };
+/** WAV bytes -> file; `from` is the original song, whose tags and cover are copied */
+export const saveAudioBytes = (path: string, bytes: Uint8Array, overwrite = false, from?: string) =>
+  invoke<string>('save_audio_bytes', bytes, { headers: { 'x-path': b64utf8(path), 'x-overwrite': overwrite ? '1' : '0', ...(from ? { 'x-from': b64utf8(from) } : {}) } });
+/** 16-bit PCM bytes -> lossless FLAC file (with the tags of `from`) */
+export const encodeFlacBytes = (path: string, pcm: Uint8Array, rate: number, channels: number, overwrite = false, from?: string) =>
+  invoke<string>('encode_flac_bytes', pcm, { headers: { 'x-path': b64utf8(path), 'x-rate': String(rate), 'x-channels': String(channels), 'x-overwrite': overwrite ? '1' : '0', ...(from ? { 'x-from': b64utf8(from) } : {}) } });
+/** MP3 cut without re-encoding: only the `keep` ranges (seconds) stay */
+export const trimMp3 = (path: string, target: string, keep: [number, number][], overwrite = false) => invoke<string>('trim_mp3', { path, target, keep, overwrite });
 export const readFileBase64 = (path: string) => invoke<string>('read_file_base64', { path });
 export const writeTags = (path: string, edit: TagEdit) => invoke<Track>('write_tags', { path, edit });
 
