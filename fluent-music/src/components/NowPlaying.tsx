@@ -643,7 +643,7 @@ export function NowPlaying({ open = true, onClosed }: { open?: boolean; onClosed
   const st = useStore.getState();
   if (!t) return null;
   return (
-    <div ref={rootRef} data-np-bg={bg} className={`np-root fixed inset-0 z-40 bg-surface overflow-clip flex flex-col ${playing ? 'np-playing' : ''}`} style={{ pointerEvents: open ? undefined : 'none' }}>
+    <div ref={rootRef} data-np-bg={bg} data-np-tab={tab} className={`np-root fixed inset-0 z-40 bg-surface overflow-clip flex flex-col ${playing ? 'np-playing' : ''}`} style={{ pointerEvents: open ? undefined : 'none' }}>
       {/* opaque base + a soft glow in the accent (which follows the cover): no full-screen blur to repaint */}
       {bg !== 'glow' && <CoverBackdrop cover={t.cover} mode={bg} move={bgMove} blur={bgBlur} speed={bgSpeed} />}
       <div className="absolute inset-0 pointer-events-none np-glow" />

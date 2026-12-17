@@ -522,12 +522,20 @@ pub async fn read_audio_raw(path: String) -> Result<tauri::ipc::Response, String
     .map_err(|e| e.to_string())?
 }
 
-/// A free file name for the trimmed copy: "<name> (trim).wav" next to the original, numbered when it already exists.
+/// A free file name for the trimmed copy: "<name> (trim).wav" next to the original, numbered when it already exists
+/// (when the original is going to be replaced, "<name>.wav" if that name is free).
 #[tauri::command]
-pub fn trim_target_path(path: String) -> Result<String, String> {
+pub fn trim_target_path(path: String, replace: Option<bool>) -> Result<String, String> {
     let p = PathBuf::from(&path);
     let dir = p.parent().ok_or_else(|| "no folder".to_string())?;
     let stem = p.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| "audio".to_string());
+    if replace.unwrap_or(false) {
+        // replacing the original: the new WAV takes the same name (with the .wav extension) when that name is free
+        let same = dir.join(format!("{stem}.wav"));
+        if !same.exists() {
+            return Ok(same.to_string_lossy().to_string());
+        }
+    }
     for n in 0..1000 {
         let name = if n == 0 { format!("{stem} (trim).wav") } else { format!("{stem} (trim {}).wav", n + 1) };
         let candidate = dir.join(name);
@@ -538,7 +546,8 @@ pub fn trim_target_path(path: String) -> Result<String, String> {
     Err("no free file name".to_string())
 }
 
-/// Writes the trimmed WAV (raw bytes in the body, the target path as base64 in the `x-path` header). Never overwrites a file.
+/// Writes the trimmed WAV (raw bytes in the body, the target path as base64 in the `x-path` header). It only overwrites an existing
+/// .wav file when the `x-overwrite: 1` header says so (replacing the original song).
 #[tauri::command]
 pub fn save_audio_bytes(request: tauri::ipc::Request<'_>) -> Result<String, String> {
     let tauri::ipc::InvokeBody::Raw(data) = request.body() else {
@@ -554,9 +563,24 @@ pub fn save_audio_bytes(request: tauri::ipc::Request<'_>) -> Result<String, Stri
     if p.extension().map(|e| e.to_string_lossy().to_lowercase()).as_deref() != Some("wav") {
         return Err("only .wav files".to_string());
     }
-    if p.exists() {
+    let overwrite = request.headers().get("x-overwrite").and_then(|v| v.to_str().ok()) == Some("1");
+    if p.exists() && !overwrite {
         return Err("the file already exists".to_string());
     }
     fs::write(&p, data).map_err(|e| e.to_string())?;
     Ok(path)
+}
+
+/// Deletes an audio file (used when a trimmed copy replaces the original song).
+#[tauri::command]
+pub fn delete_audio_file(path: String) -> Result<(), String> {
+    let p = PathBuf::from(&path);
+    let ext = p.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
+    if !matches!(ext.as_str(), "mp3" | "flac" | "wav" | "ogg" | "opus" | "m4a" | "aac") {
+        return Err("Not an audio file".to_string());
+    }
+    if !p.is_file() {
+        return Err("not a file".to_string());
+    }
+    fs::remove_file(&p).map_err(|e| e.to_string())
 }

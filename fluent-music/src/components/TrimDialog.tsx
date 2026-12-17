@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { tr } from '../lib/i18n';
-import { Button, Modal, Slider } from './ui';
+import { Button, IconButton, Modal, Slider, Switch } from './ui';
 import { useStore } from '../lib/store';
 import { engine } from '../lib/audio';
-import { readAudioRaw, reveal, saveAudioBytes, trimTargetPath } from '../lib/tauri';
+import { deleteAudioFile, readAudioRaw, reveal, saveAudioBytes, trimTargetPath } from '../lib/tauri';
 
 const MAX_SECONDS = 30 * 60;
+const MIN_SEL = 0.05;
 const fmt = (s: number) => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}`;
+const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
+const norm = (p: string) => p.replace(/\\/g, '/').toLowerCase();
 
 /** 16-bit PCM WAV of the part [from, to] of a decoded song (stereo at most) */
 function encodeWav(buf: AudioBuffer, from: number, to: number): Uint8Array {
@@ -33,16 +36,67 @@ function encodeWav(buf: AudioBuffer, from: number, to: number): Uint8Array {
   return out;
 }
 
-/** Small editor to cut a part out of a song: pick start and end on the waveform, listen to it, save it as a new WAV next to the original */
+/** The loudest sample of each of 8192 equal slices of the song: the zoomed-out waveform is made from these, so it stays fast */
+function buildPyramid(buf: AudioBuffer): Float32Array {
+  const N = 8192;
+  const out = new Float32Array(N);
+  const chans = Array.from({ length: Math.min(2, buf.numberOfChannels) }, (_, c) => buf.getChannelData(c));
+  const size = buf.length / N;
+  for (let i = 0; i < N; i++) {
+    let m = 0;
+    const a = Math.floor(i * size), b = Math.min(buf.length, Math.floor((i + 1) * size));
+    for (const d of chans) for (let j = a; j < b; j += 4) m = Math.max(m, Math.abs(d[j]));
+    out[i] = m;
+  }
+  return out;
+}
+
+/** Waveform of the visible part: one value per pixel column (from the pyramid when zoomed out, from the samples when zoomed in) */
+function columnPeaks(buf: AudioBuffer, pyr: Float32Array, v0: number, v1: number, cols: number): Float32Array {
+  const sr = buf.sampleRate;
+  const s0 = v0 * sr, s1 = v1 * sr;
+  const per = (s1 - s0) / cols;
+  const bucket = buf.length / pyr.length;
+  const out = new Float32Array(cols);
+  if (per >= bucket * 2) {
+    for (let i = 0; i < cols; i++) {
+      const b0 = Math.floor((s0 + i * per) / bucket), b1 = Math.ceil((s0 + (i + 1) * per) / bucket);
+      let m = 0;
+      for (let b = Math.max(0, b0); b < Math.min(pyr.length, b1); b++) m = Math.max(m, pyr[b]);
+      out[i] = m;
+    }
+  } else {
+    const chans = Array.from({ length: Math.min(2, buf.numberOfChannels) }, (_, c) => buf.getChannelData(c));
+    const stride = Math.max(1, Math.floor(per / 48));
+    for (let i = 0; i < cols; i++) {
+      const a = Math.max(0, Math.floor(s0 + i * per)), b = Math.min(buf.length, Math.ceil(s0 + (i + 1) * per));
+      let m = 0;
+      for (const d of chans) for (let j = a; j < b; j += stride) m = Math.max(m, Math.abs(d[j]));
+      out[i] = m;
+    }
+  }
+  return out;
+}
+
+/**
+ * Small editor to cut a part out of a song: drag on the waveform to select a part (anywhere in the song), drag its edges to adjust it,
+ * zoom in to be precise, listen to the selection, and save it as a new WAV next to the original (or replace the original).
+ */
 export function TrimDialog({ id, onClose }: { id: string; onClose: () => void }) {
   const t = useStore((s) => s.byId[id]);
   const [buf, setBuf] = useState<AudioBuffer | null>(null);
   const [err, setErr] = useState('');
   const [range, setRange] = useState<[number, number]>([0, 0]);
+  const [view, setView] = useState<[number, number]>([0, 0]);
   const [busy, setBusy] = useState(false);
   const [playing, setPlaying] = useState(false);
+  const [replace, setReplace] = useState(false);
+  const [confirming, setConfirming] = useState(false);
   const cv = useRef<HTMLCanvasElement>(null);
+  const drag = useRef<{ mode: 'start' | 'end' | 'new'; anchor: number; prev: [number, number]; x0: number } | null>(null);
   const player = useRef<{ ac: AudioContext; src: AudioBufferSourceNode } | null>(null);
+  const live = useRef({ view, range, dur: 0 });
+  live.current = { view, range, dur: buf?.duration ?? 0 };
 
   const stopPreview = () => {
     const p = player.current;
@@ -64,6 +118,7 @@ export function TrimDialog({ id, onClose }: { id: string; onClose: () => void })
         if (off) return;
         setBuf(b);
         setRange([0, b.duration]);
+        setView([0, b.duration]);
       } catch {
         if (!off) setErr(tr('trimFailed'));
       }
@@ -71,49 +126,119 @@ export function TrimDialog({ id, onClose }: { id: string; onClose: () => void })
     return () => { off = true; stopPreview(); };
   }, []);
 
-  // one bar per pixel column of the waveform
-  const peaks = useMemo(() => {
-    if (!buf) return null;
-    const N = 700;
-    const out = new Float32Array(N);
-    const chans = Array.from({ length: Math.min(2, buf.numberOfChannels) }, (_, c) => buf.getChannelData(c));
-    const step = Math.max(1, Math.floor(buf.length / N));
-    for (let i = 0; i < N; i++) {
-      let m = 0;
-      for (const d of chans) for (let j = i * step; j < Math.min(buf.length, (i + 1) * step); j += 8) m = Math.max(m, Math.abs(d[j]));
-      out[i] = m;
-    }
-    return out;
-  }, [buf]);
+  const pyr = useMemo(() => (buf ? buildPyramid(buf) : null), [buf]);
 
+  // ----- drawing -----
   useEffect(() => {
     const c = cv.current;
     const g = c?.getContext('2d');
-    if (!c || !g || !peaks || !buf) return;
+    if (!c || !g || !pyr || !buf) return;
     const dpr = window.devicePixelRatio || 1;
     const w = c.clientWidth, h = c.clientHeight;
-    c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
+    if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, w, h);
-    const rgb = getComputedStyle(document.documentElement).getPropertyValue('--fl-primary').trim().replace(/\s+/g, ',') || '96,165,250';
-    const x0 = (range[0] / buf.duration) * w, x1 = (range[1] / buf.duration) * w;
-    const bw = w / peaks.length;
-    for (let i = 0; i < peaks.length; i++) {
+    const st = getComputedStyle(document.documentElement);
+    const rgb = st.getPropertyValue('--fl-primary').trim().replace(/\s+/g, ',') || '96,165,250';
+    const fg = st.getPropertyValue('--fl-on-surface').trim().replace(/\s+/g, ',') || '128,128,128';
+    const cols = Math.max(50, Math.floor(w));
+    const peaks = columnPeaks(buf, pyr, view[0], view[1], cols);
+    const span = view[1] - view[0];
+    const xOf = (tt: number) => ((tt - view[0]) / span) * w;
+    const x0 = xOf(range[0]), x1 = xOf(range[1]);
+    const bw = w / cols;
+    const ruler = 14; // room for the time labels
+    const wh = h - ruler;
+    for (let i = 0; i < cols; i++) {
       const x = i * bw;
       const inside = x + bw >= x0 && x <= x1;
       g.fillStyle = inside ? `rgb(${rgb})` : `rgba(${rgb},0.25)`;
-      const bh = Math.max(2, peaks[i] * h * 0.9);
-      g.fillRect(x, (h - bh) / 2, Math.max(1, bw - 0.5), bh);
+      const bh = Math.max(1.5, peaks[i] * wh * 0.92);
+      g.fillRect(x, (wh - bh) / 2, Math.max(1, bw - 0.3), bh);
     }
     g.fillStyle = `rgb(${rgb})`;
-    g.fillRect(Math.max(0, x0 - 1), 0, 2, h);
-    g.fillRect(Math.min(w - 2, x1 - 1), 0, 2, h);
-  }, [peaks, buf, range]);
+    if (x0 >= 0 && x0 <= w) g.fillRect(Math.max(0, x0 - 1), 0, 3, wh);
+    if (x1 >= 0 && x1 <= w) g.fillRect(Math.min(w - 3, x1 - 1), 0, 3, wh);
+    // time labels
+    g.fillStyle = `rgba(${fg},0.6)`;
+    g.font = '10px system-ui, sans-serif';
+    g.textBaseline = 'bottom';
+    for (let k = 0; k <= 4; k++) {
+      const tt = view[0] + (span * k) / 4;
+      const label = fmt(tt);
+      g.textAlign = k === 0 ? 'left' : k === 4 ? 'right' : 'center';
+      g.fillText(label, (w * k) / 4 + (k === 0 ? 2 : k === 4 ? -2 : 0), h - 1);
+    }
+  }, [pyr, buf, range, view]);
+
+  // ----- zoom (mouse wheel and buttons) -----
+  const zoomAt = (factor: number, centre: number) => {
+    const { view: v, dur } = live.current;
+    const span = v[1] - v[0];
+    const ns = clamp(span / factor, Math.min(1, dur), dur);
+    const k = (centre - v[0]) / span;
+    let n0 = centre - k * ns;
+    n0 = clamp(n0, 0, dur - ns);
+    setView([n0, n0 + ns]);
+  };
+  useEffect(() => {
+    const c = cv.current;
+    if (!c) return;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const r = c.getBoundingClientRect();
+      const { view: v } = live.current;
+      const centre = v[0] + ((e.clientX - r.left) / r.width) * (v[1] - v[0]);
+      zoomAt(e.deltaY < 0 ? 1.4 : 1 / 1.4, centre);
+    };
+    c.addEventListener('wheel', onWheel, { passive: false });
+    return () => c.removeEventListener('wheel', onWheel);
+  }, [buf]);
+
+  // ----- selecting with the mouse -----
+  const timeAt = (clientX: number) => {
+    const c = cv.current!;
+    const r = c.getBoundingClientRect();
+    const { view: v, dur } = live.current;
+    return clamp(v[0] + ((clientX - r.left) / r.width) * (v[1] - v[0]), 0, dur);
+  };
+  const onDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (!buf) return;
+    stopPreview();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    const { view: v, range: rg } = live.current;
+    const r = e.currentTarget.getBoundingClientRect();
+    const xOf = (tt: number) => ((tt - v[0]) / (v[1] - v[0])) * r.width;
+    const x = e.clientX - r.left;
+    const tt = timeAt(e.clientX);
+    const nearStart = Math.abs(xOf(rg[0]) - x) < 9, nearEnd = Math.abs(xOf(rg[1]) - x) < 9;
+    // when both edges are close together (zoomed far out) pick the nearer one
+    const mode = nearStart && nearEnd ? (Math.abs(xOf(rg[0]) - x) <= Math.abs(xOf(rg[1]) - x) ? 'start' : 'end') : nearStart ? 'start' : nearEnd ? 'end' : 'new';
+    drag.current = { mode, anchor: tt, prev: rg, x0: e.clientX };
+  };
+  const onMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const d = drag.current;
+    if (!d) {
+      // cursor: resize arrows near an edge, a cross elsewhere
+      const { view: v, range: rg } = live.current;
+      const r = e.currentTarget.getBoundingClientRect();
+      const xOf = (tt: number) => ((tt - v[0]) / (v[1] - v[0])) * r.width;
+      const x = e.clientX - r.left;
+      e.currentTarget.style.cursor = Math.abs(xOf(rg[0]) - x) < 9 || Math.abs(xOf(rg[1]) - x) < 9 ? 'ew-resize' : 'crosshair';
+      return;
+    }
+    const tt = timeAt(e.clientX);
+    const [s, en] = live.current.range;
+    if (d.mode === 'start') setRange([Math.min(tt, en - MIN_SEL), en]);
+    else if (d.mode === 'end') setRange([s, Math.max(tt, s + MIN_SEL)]);
+    else if (Math.abs(e.clientX - d.x0) > 3) setRange([Math.min(d.anchor, tt), Math.max(Math.max(d.anchor, tt), Math.min(d.anchor, tt) + MIN_SEL)]);
+  };
+  const onUp = () => { drag.current = null; };
 
   if (!t) return null;
   const dur = buf?.duration ?? 0;
-  const setStart = (v: number) => { stopPreview(); setRange(([, e]) => [Math.min(v, e - 0.2), e]); };
-  const setEnd = (v: number) => { stopPreview(); setRange(([s]) => [s, Math.max(v, s + 0.2)]); };
+  const span = view[1] - view[0];
+  const zoomed = dur > 0 && span < dur - 0.01;
 
   const togglePreview = () => {
     if (!buf) return;
@@ -131,26 +256,51 @@ export function TrimDialog({ id, onClose }: { id: string; onClose: () => void })
 
   const save = async () => {
     if (!buf) return;
+    if (replace && !confirming) { setConfirming(true); return; }
     stopPreview();
     setBusy(true);
+    const st = useStore.getState();
     try {
-      const target = await trimTargetPath(t.path);
-      await saveAudioBytes(target, encodeWav(buf, range[0], range[1]));
-      const st = useStore.getState();
-      await st.openPaths([target], false); // the new file joins the library
-      const name = target.split(/[\\/]/).pop() ?? target;
-      st.showToast(tr('trimDone', { name }), tr('showInFolder'), () => { void reveal(target); });
+      const wav = encodeWav(buf, range[0], range[1]);
+      const isWav = /\.wav$/i.test(t.path);
+      if (replace && isWav) {
+        // already a WAV: the file is overwritten in place
+        await saveAudioBytes(t.path, wav, true);
+        await st.openPaths([t.path], false); // the library reads the new length
+        st.showToast(tr('trimReplaced', { name: t.title }), undefined, undefined, 'success');
+      } else {
+        const target = await trimTargetPath(t.path, replace);
+        await saveAudioBytes(target, wav, false);
+        await st.openPaths([target], false); // the new file joins the library
+        const name = target.split(/[\\/]/).pop() ?? target;
+        if (replace) {
+          // the new file takes over the favourites, play counts and playlists of the old one, and the old file is removed
+          const fresh = Object.values(useStore.getState().byId).find((x) => norm(x.path) === norm(target));
+          if (!fresh) throw new Error('the new file was not added');
+          useStore.getState().mergeDuplicates([[fresh.id, t.id]]);
+          await deleteAudioFile(t.path);
+          useStore.getState().showToast(tr('trimReplaced', { name }), undefined, undefined, 'success');
+        } else {
+          useStore.getState().showToast(tr('trimDone', { name }), tr('showInFolder'), () => { void reveal(target); });
+        }
+      }
       onClose();
     } catch {
       useStore.getState().showToast(tr('trimFailed'), undefined, undefined, 'error');
       setBusy(false);
+      setConfirming(false);
     }
   };
 
   return (
     <Modal
       title={tr('trimTitle')} wide onClose={onClose}
-      actions={<><Button variant="text" onClick={onClose} disabled={busy}>{tr('cancel')}</Button><Button icon="content_cut" onClick={save} disabled={!buf || busy}>{tr('trimSave')}</Button></>}
+      actions={
+        <>
+          <Button variant="text" onClick={onClose} disabled={busy}>{tr('cancel')}</Button>
+          <Button icon="content_cut" onClick={save} disabled={!buf || busy}>{confirming ? tr('trimConfirmReplace') : replace ? tr('trimSaveReplace') : tr('trimSave')}</Button>
+        </>
+      }
     >
       <div className="text-title-md truncate">{t.title}</div>
       <div className="text-body-sm text-on-surface-variant truncate mb-3">{t.artist}</div>
@@ -159,23 +309,37 @@ export function TrimDialog({ id, onClose }: { id: string; onClose: () => void })
       ) : !buf ? (
         <div className="py-8 text-center text-on-surface-variant">{tr('trimLoading')}</div>
       ) : (
-        <div className="space-y-4">
-          <canvas ref={cv} className="w-full h-28 rounded-xl bg-surface-container" />
-          <div className="grid grid-cols-2 gap-6">
-            <div>
-              <div className="flex justify-between text-label-md mb-1"><span>{tr('trimStart')}</span><span className="tabular-nums">{fmt(range[0])}</span></div>
-              <Slider min={0} max={dur} step={0.1} value={range[0]} onChange={setStart} label={tr('trimStart')} />
-            </div>
-            <div>
-              <div className="flex justify-between text-label-md mb-1"><span>{tr('trimEnd')}</span><span className="tabular-nums">{fmt(range[1])}</span></div>
-              <Slider min={0} max={dur} step={0.1} value={range[1]} onChange={setEnd} label={tr('trimEnd')} />
-            </div>
+        <div className="space-y-3">
+          <canvas
+            ref={cv} className="w-full h-32 rounded-xl bg-surface-container touch-none select-none" style={{ cursor: 'crosshair' }}
+            onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
+          />
+          {zoomed && (
+            <Slider
+              min={0} max={Math.max(0.1, dur - span)} step={Math.max(0.01, span / 200)} value={view[0]} label={tr('trimPan')}
+              onChange={(v) => setView([v, v + span])}
+            />
+          )}
+          <div className="flex items-center gap-1 flex-wrap">
+            <IconButton icon="zoom_out" title={tr('trimZoomOut')} onClick={() => zoomAt(1 / 1.6, (view[0] + view[1]) / 2)} disabled={!zoomed && false} />
+            <IconButton icon="zoom_in" title={tr('trimZoomIn')} onClick={() => zoomAt(1.6, (view[0] + view[1]) / 2)} />
+            <Button variant="text" onClick={() => { const p = Math.max(0.5, (range[1] - range[0]) * 0.15); const a = clamp(range[0] - p, 0, dur), b = clamp(range[1] + p, 0, dur); setView([a, Math.max(b, a + 0.5)]); }}>{tr('trimZoomSel')}</Button>
+            <Button variant="text" onClick={() => setView([0, dur])}>{tr('trimFit')}</Button>
+            <Button variant="text" onClick={() => { stopPreview(); setRange([0, dur]); }}>{tr('trimSelectAll')}</Button>
           </div>
+          <div className="flex items-center gap-4 flex-wrap text-body-md tabular-nums">
+            <span>{tr('trimStart')}: <b>{fmt(range[0])}</b></span>
+            <span>{tr('trimEnd')}: <b>{fmt(range[1])}</b></span>
+            <span className="text-on-surface-variant">{tr('trimLength', { t: fmt(range[1] - range[0]) })}</span>
+            <div className="ml-auto"><Button variant="tonal" icon={playing ? 'pause' : 'play_arrow'} onClick={togglePreview}>{playing ? tr('trimStopPreview') : tr('trimPreview')}</Button></div>
+          </div>
+          <p className="text-body-sm text-on-surface-variant">{tr('trimDrag')}</p>
           <div className="flex items-center gap-3">
-            <Button variant="tonal" icon={playing ? 'pause' : 'play_arrow'} onClick={togglePreview}>{playing ? tr('trimStopPreview') : tr('trimPreview')}</Button>
-            <span className="text-body-md tabular-nums text-on-surface-variant">{tr('trimLength', { t: fmt(range[1] - range[0]) })}</span>
+            <Switch checked={replace} onChange={(v) => { setReplace(v); setConfirming(false); }} label={tr('trimReplace')} />
+            <span className="text-body-md">{tr('trimReplace')}</span>
           </div>
-          <p className="text-body-sm text-on-surface-variant">{tr('trimNote')}</p>
+          {replace && <p className="text-body-sm text-error">{tr('trimReplaceWarn')}</p>}
+          {!replace && <p className="text-body-sm text-on-surface-variant">{tr('trimNote')}</p>}
         </div>
       )}
     </Modal>

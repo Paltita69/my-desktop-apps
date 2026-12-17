@@ -172,6 +172,7 @@ pub fn run() {
             scan::read_audio_raw,
             scan::trim_target_path,
             scan::save_audio_bytes,
+            scan::delete_audio_file,
             state::load_state,
             state::save_state,
             state::is_dir,

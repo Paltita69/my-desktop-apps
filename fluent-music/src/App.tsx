@@ -171,7 +171,7 @@ export default function App() {
     };
     // the colour of the song: a short blend (no full-window transition, which stutters when it runs on every song)
     const blend = (seed: string) => { tweenTheme(seed, settings.themeMode); themeApplied.current = true; };
-    try { localStorage.setItem('app-theme', JSON.stringify({ seed: settings.seedColor, mode: settings.themeMode, backdrop: settings.backdrop, text: settings.textSize, accent: systemAccentHex() })); } catch { /* ignore */ }
+    try { localStorage.setItem('app-theme', JSON.stringify({ seed: settings.seedColor, mode: settings.themeMode, backdrop: settings.backdrop, text: settings.textSize, accent: systemAccentHex(), opaque })); } catch { /* ignore */ }
     const key = `${settings.seedColor}|${settings.themeMode}|${settings.backdrop === 'smoke'}`;
     const dynamic = settings.dynamicColor && !!current;
     // with dynamic colour the previous song's colour stays until the new artwork has been read

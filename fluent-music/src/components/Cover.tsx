@@ -39,7 +39,7 @@ export function Cover({ track, className = '', iconSize = 24, round = false, eag
   };
 
   return (
-    <div ref={ref} className={`relative overflow-hidden bg-secondary-container text-on-secondary-container flex items-center justify-center shrink-0 ${round ? 'rounded-full' : ''} ${className}`}>
+    <div ref={ref} className={`relative overflow-hidden ${loaded ? '' : 'bg-secondary-container'} text-on-secondary-container flex items-center justify-center shrink-0 ${round ? 'rounded-full' : ''} ${className}`}>
       {!(src && !failed) ? (
         <Icon name="music_note" size={iconSize} fill />
       ) : (
@@ -48,7 +48,7 @@ export function Cover({ track, className = '', iconSize = 24, round = false, eag
           <img
             key={`${track?.id}-${src}`} src={src} alt="" decoding="async" draggable={false} ref={(el) => { if (el && el.complete && el.naturalWidth > 0) setLoadedSrc(src); }}
             onLoad={() => setLoadedSrc(src)} onError={onError}
-            className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-300 ${loaded ? 'opacity-100' : 'opacity-0'}`}
+            className={`absolute -inset-px w-[calc(100%+2px)] h-[calc(100%+2px)] max-w-none object-cover transition-opacity duration-300 ${loaded ? 'opacity-100' : 'opacity-0'}`}
           />
         </>
       )}

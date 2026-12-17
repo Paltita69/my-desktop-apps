@@ -693,3 +693,11 @@ html[data-material='liquid'].dark .fl-dialog {
 /* Opaque window (setting) or Liquid Glass without Windows' transparency: the app paints its own base colour and keeps its style on top */
 html[data-opaque='true'] .material-bg,
 html[data-backdrop='none'][data-material='liquid'] .material-bg { background-color: rgb(var(--fl-surface)); }
+
+/* GPU: these movements are so slow that 15 steps a second look the same as 60, and every frame of animation makes Windows redo the
+   window's blur behind it. The floating colour blobs also stand still unless the visualizer tab is open. */
+.np-fx i { animation-timing-function: steps(420); }
+.np-fx i:nth-child(2) { animation-timing-function: steps(555); }
+.np-fx i:nth-child(3) { animation-timing-function: steps(675); }
+.np-bg-move .np-bg-pan { animation-timing-function: steps(var(--np-bg-steps, 150)); }
+.np-root:not([data-np-tab='viz']) .np-fx i { animation-play-state: paused; }

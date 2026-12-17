@@ -4,7 +4,7 @@ import { Button, Chip, Icon, IconButton, Modal, Segmented, Select, Slider, Switc
 import { Cover } from './Cover';
 import { pickOne } from '../lib/tauri';
 import { TrimDialog } from './TrimDialog';
-import { coverFromBlob, coverFromClipboardApi, coverFromFile, type PickedCover } from '../lib/coverImage';
+import { copiedCover, copyCoverImage, coverFromBlob, coverFromClipboardApi, coverFromFile, type PickedCover } from '../lib/coverImage';
 import { useStore } from '../lib/store';
 import { EQ_LABELS, EQ_PRESETS, engine } from '../lib/audio';
 import { fmtSize, fmtTime } from '../lib/utils';
@@ -143,7 +143,17 @@ function EditTagsDialog({ id, onClose }: { id: string; onClose: () => void }) {
           <div className="text-body-sm text-on-surface-variant break-all line-clamp-2">{t.path}</div>
           <div className="flex gap-2 mt-2 flex-wrap">
             <Button variant="tonal" icon="image" onClick={pickCover} disabled={busy}>{tr('changeCover')}</Button>
-            <Button variant="tonal" icon="content_paste" onClick={() => void takeCover(coverFromClipboardApi())} disabled={busy}>{tr('pasteCover')}</Button>
+            <Button variant="tonal" icon="content_paste" onClick={() => void takeCover(coverFromClipboardApi().catch(() => null).then((c) => c ?? copiedCover()))} disabled={busy}>{tr('pasteCover')}</Button>
+            {(t.hasCover || newCover) && !dropCover && (
+              <Button variant="tonal" icon="content_copy" disabled={busy} onClick={async () => {
+                try {
+                  const c = newCover ?? (t.cover ? await coverFromFile(t.cover) : null);
+                  if (!c) { useStore.getState().showToast(tr('coverNoneToCopy'), undefined, undefined, 'error'); return; }
+                  await copyCoverImage(c);
+                  useStore.getState().showToast(tr('coverCopied'), undefined, undefined, 'success');
+                } catch { useStore.getState().showToast(tr('coverFailed'), undefined, undefined, 'error'); }
+              }}>{tr('coverCopy')}</Button>
+            )}
             {(t.hasCover || newCover) && !dropCover && <Button variant="tonal" icon="hide_image" onClick={() => { setNewCover(null); setDropCover(true); }} disabled={busy}>{tr('removeCover')}</Button>}
           </div>
           <div className="text-body-sm text-on-surface-variant mt-1">{tr('coverPasteHint')}</div>

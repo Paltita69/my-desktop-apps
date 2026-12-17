@@ -74,12 +74,13 @@ export const watchFolders = (paths: string[], enabled: boolean) => invoke<void>(
 
 export interface TagEdit { title: string; artist: string; album: string; albumArtist: string; genre: string; year: number; trackNo: number; coverData?: string; removeCover?: boolean }
 export const readAudioRaw = (path: string) => invoke<ArrayBuffer>('read_audio_raw', { path });
-export const trimTargetPath = (path: string) => invoke<string>('trim_target_path', { path });
-export const saveAudioBytes = (path: string, bytes: Uint8Array) => {
+export const trimTargetPath = (path: string, replace = false) => invoke<string>('trim_target_path', { path, replace });
+export const deleteAudioFile = (path: string) => invoke<void>('delete_audio_file', { path });
+export const saveAudioBytes = (path: string, bytes: Uint8Array, overwrite = false) => {
   const utf8 = new TextEncoder().encode(path);
   let bin = '';
   utf8.forEach((b) => { bin += String.fromCharCode(b); });
-  return invoke<string>('save_audio_bytes', bytes, { headers: { 'x-path': btoa(bin) } });
+  return invoke<string>('save_audio_bytes', bytes, { headers: { 'x-path': btoa(bin), 'x-overwrite': overwrite ? '1' : '0' } });
 };
 export const readFileBase64 = (path: string) => invoke<string>('read_file_base64', { path });
 export const writeTags = (path: string, edit: TagEdit) => invoke<Track>('write_tags', { path, edit });

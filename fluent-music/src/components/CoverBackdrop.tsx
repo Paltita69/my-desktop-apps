@@ -54,7 +54,7 @@ export function CoverBackdrop({ cover, mode, move, blur, speed, base, className 
   return (
     <div className={`np-bg ${move ? 'np-bg-move' : ''} ${className}`} aria-hidden>
       {base && <div className="np-bg-base" />}
-      <div className="np-bg-pan" style={{ ['--np-bg-dur' as string]: `${160 / Math.max(1, speed)}s` }}>
+      <div className="np-bg-pan" style={{ ['--np-bg-dur' as string]: `${160 / Math.max(1, speed)}s`, ['--np-bg-steps' as string]: Math.max(30, Math.round((160 / Math.max(1, speed) / 4) * 15)) }}>
         {layers.map((l) => <Layer key={l.key} cover={l.cover} mode={mode} blur={blur} />)}
       </div>
       <div className="np-bg-dim" />

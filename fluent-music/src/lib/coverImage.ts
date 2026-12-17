@@ -52,3 +52,25 @@ export async function coverFromClipboardApi(): Promise<PickedCover | null> {
   }
   return null;
 }
+
+/** The last cover copied inside the app, so it can be pasted into another song even when the system clipboard refuses images */
+let copied: PickedCover | null = null;
+export const copiedCover = () => copied;
+
+/** Puts a cover on the app's own clipboard and (when the web view allows it) on the system clipboard as a PNG */
+export async function copyCoverImage(c: PickedCover): Promise<void> {
+  copied = c;
+  try {
+    const bin = atob(c.b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const bmp = await createImageBitmap(new Blob([bytes], { type: c.mime }));
+    const cv = document.createElement('canvas');
+    cv.width = bmp.width;
+    cv.height = bmp.height;
+    cv.getContext('2d')?.drawImage(bmp, 0, 0);
+    bmp.close();
+    const png = await new Promise<Blob>((res, rej) => cv.toBlob((b) => (b ? res(b) : rej(new Error('encode'))), 'image/png'));
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]);
+  } catch { /* the app's own clipboard still has it */ }
+}
