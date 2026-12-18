@@ -371,7 +371,7 @@ export function SettingsView() {
           <ToggleRow title={tr('uiCoverBg')} desc={tr('uiCoverBgDesc')} checked={s.uiCoverBg} onChange={(v) => update({ uiCoverBg: v })} />
           <ToggleRow title={tr('opaque')} desc={tr('opaqueDesc')} checked={s.opaque} onChange={(v) => update({ opaque: v })} />
           <Row title={tr('npTab')} desc={tr('npTabDesc')}>
-            <Segmented value={s.npTab} onChange={(v) => update({ npTab: v })} options={[{ value: 'lyrics', label: tr('tabLyrics'), icon: 'lyrics' }, { value: 'viz', label: tr('tabEffects'), icon: 'equalizer' }, { value: 'queue', label: tr('tabQueue'), icon: 'queue_music' }]} />
+            <Segmented value={s.npTab} onChange={(v) => update({ npTab: v })} options={[{ value: 'none', label: tr('npTabNone'), icon: 'close' }, { value: 'lyrics', label: tr('tabLyrics'), icon: 'lyrics' }, { value: 'viz', label: tr('tabEffects'), icon: 'equalizer' }, { value: 'queue', label: tr('tabQueue'), icon: 'queue_music' }]} />
           </Row>
         </Section>}
 

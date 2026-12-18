@@ -57,8 +57,8 @@ export function createCore(set: SetFn, get: GetFn, subscribe: SubscribeFn) {
     uiCoverBg: s.uiCoverBg === true,
     opaque: s.opaque === true,
     motion: s.motion === 'on' || s.motion === 'off' ? s.motion : 'system',
-    npTab: s.npTab === 'viz' || s.npTab === 'queue' ? s.npTab : 'lyrics',
-    npSplit: Number.isFinite(s.npSplit) ? Math.min(70, Math.max(30, s.npSplit)) : 58,
+    npTab: s.npTab === 'viz' || s.npTab === 'queue' || s.npTab === 'lyrics' ? s.npTab : 'none',
+    npSplit: Number.isFinite(s.npSplit) ? Math.min(70, Math.max(30, s.npSplit)) : 50,
     textSize: s.textSize === 'small' || s.textSize === 'large' ? s.textSize : 'medium',
   });
 

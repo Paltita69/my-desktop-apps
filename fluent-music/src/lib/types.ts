@@ -55,7 +55,7 @@ export interface Artist {
 export type ViewMode = 'list' | 'grid';
 export type VizStyle = 'bars' | 'wave' | 'capsules' | 'aurora' | 'bubbles' | 'dots';
 export type NpBg = 'glow' | 'blur' | 'cover';
-export type NpTab = 'lyrics' | 'viz' | 'queue';
+export type NpTab = 'none' | 'lyrics' | 'viz' | 'queue';
 export type Lang = 'auto' | 'en' | 'vi' | 'es';
 export type RepeatMode = 'off' | 'all' | 'one';
 export type ThemeMode = 'system' | 'light' | 'dark';
@@ -135,7 +135,7 @@ export const defaultSettings: Settings = {
   textSize: 'medium',
   dynamicColor: false,
   npEffect: true,
-  npSplit: 58,
+  npSplit: 50,
   npViz: 'capsules',
   npBg: 'glow',
   npBgMove: true,
@@ -144,7 +144,7 @@ export const defaultSettings: Settings = {
   uiCoverBg: false,
   opaque: false,
   motion: 'system',
-  npTab: 'lyrics',
+  npTab: 'none',
   volume: 0.8,
   muted: false,
   playbackRate: 1,
