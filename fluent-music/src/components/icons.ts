@@ -2,6 +2,12 @@
 import type { FluentIcon } from '@fluentui/react-icons';
 import {
   Home20Regular,
+  Image20Regular,
+  Image24Regular,
+  ClipboardPaste20Regular,
+  ClipboardPaste24Regular,
+  ImageProhibited20Regular,
+  ImageProhibited24Regular,
   Rewind20Regular,
   Rewind24Regular,
   FastForward20Regular,
@@ -361,6 +367,9 @@ export const ICONS: Record<string, IconSet> = {
   content_cut: { r20: Cut20Regular, r24: Cut24Regular },
   zoom_in: { r20: ZoomIn20Regular, r24: ZoomIn24Regular },
   zoom_out: { r20: ZoomOut20Regular, r24: ZoomOut24Regular },
+  image: { r20: Image20Regular, r24: Image24Regular },
+  content_paste: { r20: ClipboardPaste20Regular, r24: ClipboardPaste24Regular },
+  hide_image: { r20: ImageProhibited20Regular, r24: ImageProhibited24Regular },
   content_copy: { r20: Copy20Regular, r24: Copy24Regular },
   refresh: { r20: ArrowSync20Regular, r24: ArrowSync24Regular },
   edit: { r20: Edit20Regular, r24: Edit24Regular, f20: Edit20Filled, f24: Edit24Filled },
