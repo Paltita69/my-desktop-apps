@@ -373,6 +373,12 @@ export function SettingsView() {
           <Row title={tr('npTab')} desc={tr('npTabDesc')}>
             <Segmented value={s.npTab} onChange={(v) => update({ npTab: v })} options={[{ value: 'none', label: tr('npTabNone'), icon: 'close' }, { value: 'lyrics', label: tr('tabLyrics'), icon: 'lyrics' }, { value: 'viz', label: tr('tabEffects'), icon: 'equalizer' }, { value: 'queue', label: tr('tabQueue'), icon: 'queue_music' }]} />
           </Row>
+          <Row title={tr('npLayout')} desc={tr('npLayoutDesc')}>
+            <Segmented value={s.npLayout} onChange={(v) => update({ npLayout: v })} options={[{ value: 'side', label: tr('npLayoutSide') }, { value: 'classic', label: tr('npLayoutClassic') }]} />
+          </Row>
+          <Row title={tr('npPlayer')} desc={tr('npPlayerDesc')}>
+            <Segmented value={s.npPlayer} onChange={(v) => update({ npPlayer: v })} options={[{ value: 'glass', label: tr('npPlayerGlass') }, { value: 'wave', label: tr('npPlayerWave') }]} />
+          </Row>
         </Section>}
 
         {/* Playback */}

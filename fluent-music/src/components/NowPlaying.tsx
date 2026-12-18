@@ -1,7 +1,8 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { tr } from '../lib/i18n';
 import { Cover } from './Cover';
-import { Button, Icon, IconButton } from './ui';
+import { Button, Icon, IconButton, Segmented } from './ui';
+import { WavePlayer } from './WaveSeek';
 import { LoadingIndicator } from './Fluent';
 import { SeekBar, TransportControls } from './PlayerControls';
 import { QueuePanel } from './QueuePanel';
@@ -590,6 +591,9 @@ export function NowPlaying({ open = true, onClosed }: { open?: boolean; onClosed
   // the side dock opens one panel at a time (lyrics or queue); the effect is a background layer that is switched on and off
   const [panel, setPanel] = useState<'lyrics' | 'queue' | null>(() => { const v = useStore.getState().settings.npTab; return v === 'lyrics' || v === 'queue' ? v : null; });
   const [viz, setViz] = useState(() => useStore.getState().settings.npTab === 'viz');
+  const layout = useStore((s) => s.settings.npLayout);
+  const pstyle = useStore((s) => s.settings.npPlayer);
+  const [tab, setTab] = useState<'lyrics' | 'viz' | 'queue'>(() => { const v = useStore.getState().settings.npTab; return v === 'none' ? 'lyrics' : v; });
   const togglePanel = (p: 'lyrics' | 'queue') => setPanel((c) => (c === p ? null : p));
   const playing = useStore((s) => s.isPlaying);
   const fx = useStore((s) => s.settings.npEffect);
@@ -647,12 +651,40 @@ export function NowPlaying({ open = true, onClosed }: { open?: boolean; onClosed
   };
   const st = useStore.getState();
   if (!t) return null;
+  const side = layout === 'side';
+  // the controls sit under the cover in the classic layout and, in the side layout, while a panel is open (so the panel has the whole right column)
+  const under = !side || !!panel;
+  const coverEl = <Cover key={t.id} track={t} eager className={`np-cover ${fx ? 'np-cover-fx' : ''} cover-in w-full h-full rounded-2xl shadow-2xl transition-transform duration-slower ease-decel ${playing ? '' : 'scale-95'}`} iconSize={96} />;
+  const player = pstyle === 'wave' ? (
+    <WavePlayer track={t} liked={liked} compact={under} />
+  ) : (
+    <div data-np className={`np-ctrl ${under ? 'w-[clamp(280px,calc(100vh-320px),720px)] max-w-full' : 'w-full max-w-[580px]'}`}>
+      <div className="flex items-center gap-2">
+        <div className="min-w-0 flex-1">
+          <div className={`truncate ${under ? 'text-headline-sm' : 'text-headline-md'}`}>{t.title}</div>
+          <div className="truncate text-body-lg text-on-surface-variant">{t.artist} • {t.album}</div>
+        </div>
+        <IconButton icon="favorite" active={liked} fill={liked} pop title={`${tr('favorite')} (L)`} onClick={() => st.toggleLike(t.id)} />
+      </div>
+      <SeekBar className="mt-3" />
+      <div className="flex justify-center mt-3 mb-1"><TransportControls size="lg" /></div>
+    </div>
+  );
+  const handle = (
+    <div data-np className="np-handle hidden md:flex items-center justify-center">
+      {/* only this small bar resizes the columns (no tooltip, no wide invisible area) */}
+      <div
+        role="separator" aria-orientation="vertical" aria-label={tr('npResize')} tabIndex={0} className="np-grip focus-ring"
+        onPointerDown={dragStart} onKeyDown={handleKey} onDoubleClick={() => useStore.getState().updateSettings({ npSplit: 50 })}
+      ><i /></div>
+    </div>
+  );
   return (
-    <div ref={rootRef} data-np-bg={bg} data-np-tab={viz ? 'viz' : panel ?? 'none'} className={`np-root fixed inset-0 z-40 bg-surface overflow-clip flex flex-col ${playing ? 'np-playing' : ''}`} style={{ pointerEvents: open ? undefined : 'none' }}>
+    <div ref={rootRef} data-np-bg={bg} data-np-tab={!side ? tab : viz ? 'viz' : panel ?? 'none'} className={`np-root fixed inset-0 z-40 bg-surface overflow-clip flex flex-col ${playing ? 'np-playing' : ''}`} style={{ pointerEvents: open ? undefined : 'none' }}>
       {/* opaque base + a soft glow in the accent (which follows the cover): no full-screen blur to repaint */}
       {bg !== 'glow' && <CoverBackdrop cover={t.cover} mode={bg} move={bgMove} blur={bgBlur} speed={bgSpeed} />}
       <div className="absolute inset-0 pointer-events-none np-glow" />
-      {viz && <div className="absolute inset-0 pointer-events-none opacity-70"><Visualizer dprCap={1} /></div>}
+      {side && viz && <div className="absolute inset-0 pointer-events-none opacity-70"><Visualizer dprCap={1} /></div>}
       {fx && <div className="np-fx" aria-hidden><i /><i /><i /></div>}
       <div data-np data-tauri-drag-region className="relative h-12 shrink-0 flex items-center justify-between pl-2">
         <IconButton icon="expand_more" title={`${tr('collapse')} (Esc)`} onClick={() => st.set({ showNowPlaying: false })} />
@@ -660,55 +692,61 @@ export function NowPlaying({ open = true, onClosed }: { open?: boolean; onClosed
         <WindowControls />
       </div>
       <div ref={gridRef} className="relative flex-1 min-h-0 np-grid px-12 pb-8" style={{ ['--np-l' as string]: `${split}fr`, ['--np-r' as string]: `${100 - split}fr` }}>
-        <div className="flex items-center justify-center min-h-0 min-w-0">
-          <div ref={coverRef} className="np-cover-box"><Cover key={t.id} track={t} eager className={`np-cover ${fx ? 'np-cover-fx' : ''} cover-in w-full h-full rounded-2xl shadow-2xl transition-transform duration-slower ease-decel ${playing ? '' : 'scale-95'}`} iconSize={96} /></div>
-        </div>
-        <div data-np className="np-handle hidden md:flex items-center justify-center">
-          {/* only this small bar resizes the columns (no tooltip, no wide invisible area) */}
-          <div
-            role="separator" aria-orientation="vertical" aria-label={tr('npResize')} tabIndex={0} className="np-grip focus-ring"
-            onPointerDown={dragStart} onKeyDown={handleKey} onDoubleClick={() => useStore.getState().updateSettings({ npSplit: 50 })}
-          ><i /></div>
-        </div>
-        <div className="flex items-center justify-center min-h-0 min-w-0">
-          <div data-np className="np-ctrl w-full max-w-[580px]">
-            <div className="flex items-center gap-2">
-              <div className="min-w-0 flex-1">
-                <div className="truncate text-headline-md">{t.title}</div>
-                <div className="truncate text-body-lg text-on-surface-variant">{t.artist} • {t.album}</div>
-              </div>
-              <IconButton icon="favorite" active={liked} fill={liked} pop title={`${tr('favorite')} (L)`} onClick={() => st.toggleLike(t.id)} />
-            </div>
-            <SeekBar className="mt-4" />
-            <div className="flex justify-center mt-4 mb-2"><TransportControls size="lg" /></div>
+        {under ? (
+          <div className="flex flex-col items-center justify-center min-h-0 min-w-0 gap-5">
+            <div ref={coverRef} className="w-[clamp(280px,calc(100vh-320px),720px)] max-w-full aspect-square">{coverEl}</div>
+            {player}
           </div>
-        </div>
-      </div>
-      {/* side dock: only icons, stuck to the right edge and centred; each one opens its panel when pressed */}
-      <div className="absolute right-0 top-12 bottom-0 z-20 flex items-center pointer-events-none">
-        <div data-np className="np-dock">
-          {([['lyrics', 'lyrics', tr('tabLyrics')], ['viz', 'equalizer', tr('tabEffects')], ['queue', 'queue_music', tr('tabQueue')]] as const).map(([k, icon, label]) => {
-            const on = k === 'viz' ? viz : panel === k;
-            return (
-              <button key={k} type="button" title={label} aria-label={label} aria-pressed={on} className="np-dock-btn focus-ring" onClick={() => (k === 'viz' ? setViz((v) => !v) : togglePanel(k))}>
-                <Icon name={icon} size={22} fill={on} />
-              </button>
-            );
-          })}
-        </div>
-      </div>
-      {panel && (
-        <div className="absolute z-20 top-14 bottom-6 right-16 w-[clamp(340px,38vw,560px)] animate-slide-left">
-          <div className="np-panel h-full relative flex flex-col rounded-2xl fl-card !shadow-none !bg-surface-container-low overflow-hidden">
-            <div className="relative z-10 flex items-center gap-2 h-14 pl-5 pr-2 shrink-0">
-              <Icon name={panel === 'lyrics' ? 'lyrics' : 'queue_music'} size={20} className="text-on-surface-variant" />
-              <div className="flex-1 text-title-sm">{panel === 'lyrics' ? tr('tabLyrics') : tr('tabQueue')}</div>
-              <IconButton icon="close" title={tr('close')} onClick={() => setPanel(null)} />
+        ) : (
+          <div className="flex items-center justify-center min-h-0 min-w-0">
+            <div ref={coverRef} className="np-cover-box">{coverEl}</div>
+          </div>
+        )}
+        {handle}
+        {side ? (
+          panel ? (
+            <div className="min-h-0 min-w-0">
+              <div className="np-panel np-solid h-full relative flex flex-col rounded-2xl fl-card !shadow-none !bg-surface-container-low overflow-hidden">
+                <div className="relative z-10 flex items-center gap-2 h-14 pl-5 pr-2 shrink-0">
+                  <Icon name={panel === 'lyrics' ? 'lyrics' : 'queue_music'} size={20} className="text-on-surface-variant" />
+                  <div className="flex-1 text-title-sm">{panel === 'lyrics' ? tr('tabLyrics') : tr('tabQueue')}</div>
+                  <IconButton icon="close" title={tr('close')} onClick={() => setPanel(null)} />
+                </div>
+                <div className="relative flex-1 min-h-0">
+                  {panel === 'lyrics' && <LyricsPane />}
+                  {panel === 'queue' && <QueuePanel embedded />}
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="flex items-center justify-center min-h-0 min-w-0">{player}</div>
+          )
+        ) : (
+          <div data-np className="np-panel relative min-h-0 min-w-0 flex flex-col rounded-2xl fl-card !shadow-none !bg-surface-container-low overflow-hidden">
+            {/* the visualizer takes the whole panel and the tabs float above it, so nothing is cut off at the top or the bottom */}
+            {tab === 'viz' && <div className="absolute inset-0"><Visualizer /></div>}
+            <div className="relative z-10 p-4 flex justify-center shrink-0">
+              <Segmented value={tab} onChange={setTab} options={[{ value: 'lyrics', label: tr('tabLyrics'), icon: 'lyrics' }, { value: 'viz', label: tr('tabEffects'), icon: 'equalizer' }, { value: 'queue', label: tr('tabQueue'), icon: 'queue_music' }]} />
             </div>
             <div className="relative flex-1 min-h-0">
-              {panel === 'lyrics' && <LyricsPane />}
-              {panel === 'queue' && <QueuePanel embedded />}
+              {tab === 'lyrics' && <LyricsPane />}
+              {tab === 'queue' && <QueuePanel embedded />}
             </div>
+          </div>
+        )}
+      </div>
+      {/* side dock: only icons, stuck to the right edge and centred; each one opens its panel when pressed */}
+      {side && (
+        <div className="absolute right-0 top-12 bottom-0 z-20 flex items-center pointer-events-none">
+          <div data-np className="np-dock">
+            {([['lyrics', 'lyrics', tr('tabLyrics')], ['viz', 'equalizer', tr('tabEffects')], ['queue', 'queue_music', tr('tabQueue')]] as const).map(([k, icon, label]) => {
+              const on = k === 'viz' ? viz : panel === k;
+              return (
+                <button key={k} type="button" title={label} aria-label={label} aria-pressed={on} className="np-dock-btn focus-ring" onClick={() => (k === 'viz' ? setViz((v) => !v) : togglePanel(k))}>
+                  <Icon name={icon} size={22} fill={on} />
+                </button>
+              );
+            })}
           </div>
         </div>
       )}

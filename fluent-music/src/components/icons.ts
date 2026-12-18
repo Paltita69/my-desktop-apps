@@ -2,6 +2,10 @@
 import type { FluentIcon } from '@fluentui/react-icons';
 import {
   Home20Regular,
+  Rewind20Regular,
+  Rewind24Regular,
+  FastForward20Regular,
+  FastForward24Regular,
   Home20Filled,
   Home24Regular,
   Home24Filled,
@@ -348,6 +352,8 @@ export const ICONS: Record<string, IconSet> = {
   play_arrow: { r20: Play20Regular, r24: Play24Regular, f20: Play20Filled, f24: Play24Filled },
   pause: { r20: Pause20Regular, r24: Pause24Regular, f20: Pause20Filled, f24: Pause24Filled },
   skip_previous: { r20: Previous20Regular, r24: Previous24Regular, f20: Previous20Filled, f24: Previous24Filled },
+  fast_rewind: { r20: Rewind20Regular, r24: Rewind24Regular },
+  fast_forward: { r20: FastForward20Regular, r24: FastForward24Regular },
   skip_next: { r20: Next20Regular, r24: Next24Regular, f20: Next20Filled, f24: Next24Filled },
   shuffle: { r20: ArrowShuffle20Regular, r24: ArrowShuffle24Regular },
   repeat: { r20: ArrowRepeatAll20Regular, r24: ArrowRepeatAll24Regular },

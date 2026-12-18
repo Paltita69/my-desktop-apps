@@ -55,6 +55,8 @@ export interface Artist {
 export type ViewMode = 'list' | 'grid';
 export type VizStyle = 'bars' | 'wave' | 'capsules' | 'aurora' | 'bubbles' | 'dots';
 export type NpBg = 'glow' | 'blur' | 'cover';
+export type NpLayout = 'side' | 'classic';
+export type NpPlayer = 'glass' | 'wave';
 export type NpTab = 'none' | 'lyrics' | 'viz' | 'queue';
 export type Lang = 'auto' | 'en' | 'vi' | 'es';
 export type RepeatMode = 'off' | 'all' | 'one';
@@ -93,6 +95,10 @@ export interface Settings {
   /** the app's own animations: follow Windows, or always on / always off */
   motion: 'system' | 'on' | 'off';
   npTab: NpTab;
+  /** full-screen layout: cover | player with a side dock, or the previous classic look */
+  npLayout: NpLayout;
+  /** player block: Liquid Glass card or a waveform bar */
+  npPlayer: NpPlayer;
   volume: number;
   muted: boolean;
   playbackRate: number;
@@ -145,6 +151,8 @@ export const defaultSettings: Settings = {
   opaque: false,
   motion: 'system',
   npTab: 'none',
+  npLayout: 'side',
+  npPlayer: 'glass',
   volume: 0.8,
   muted: false,
   playbackRate: 1,
