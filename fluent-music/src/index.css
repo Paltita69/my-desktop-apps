@@ -717,3 +717,10 @@ html[data-backdrop='none'][data-material='liquid'] .material-bg { background-col
 .np-dock-btn[aria-pressed='true'] { background: rgb(var(--fl-primary) / 0.24); color: rgb(var(--fl-primary)); }
 /* the lyrics / queue panel is nearly opaque so the text stays readable over the cover and the effect */
 html .np-root .np-panel.np-solid { background-color: rgb(var(--fl-surface) / 0.9) !important; }
+
+/* waveform bar: the bars grow from dots (height transition) and ripple while the waveform is still being read */
+.np-bar { transition: height 460ms var(--ease-decel); }
+.np-bar-wait { animation: np-bar-wait 1.1s ease-in-out infinite; }
+@keyframes np-bar-wait { 0%, 100% { transform: scaleY(1); opacity: 0.55; } 50% { transform: scaleY(3.2); opacity: 1; } }
+html[data-motion='reduce'] .np-bar { transition: none; }
+html[data-motion='reduce'] .np-bar-wait { animation: none; }

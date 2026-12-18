@@ -9,6 +9,8 @@ import type { Track } from '../lib/types';
 
 const BARS = 96;
 const cache = new Map<string, Float32Array>();
+/** even bars, for songs whose waveform cannot be read (too long / unreadable): they still "form" like the real ones */
+const FLAT = new Float32Array(BARS).fill(0.3);
 
 /** Loudness of the song in BARS slices (0..1). Decoded at a low sample rate so it stays light; the result is kept for the session. */
 function usePeaks(t: Track): Float32Array | null {
@@ -16,7 +18,8 @@ function usePeaks(t: Track): Float32Array | null {
   useEffect(() => {
     const hit = cache.get(t.id);
     setP(hit ?? null);
-    if (hit || !t.duration || t.duration > 25 * 60 || t.size > 120e6) return;
+    if (hit) return;
+    if (!t.duration || t.duration > 25 * 60 || t.size > 120e6) { setP(FLAT); return; }
     let off = false;
     const timer = setTimeout(() => {
       void (async () => {
@@ -42,7 +45,7 @@ function usePeaks(t: Track): Float32Array | null {
           cache.set(t.id, out);
           if (cache.size > 40) cache.delete(cache.keys().next().value as string);
           setP(out);
-        } catch { /* the bars simply stay even */ }
+        } catch { if (!off) setP(FLAT); }
       })();
     }, 500);
     return () => { off = true; clearTimeout(timer); };
@@ -50,11 +53,23 @@ function usePeaks(t: Track): Float32Array | null {
   return p;
 }
 
-const Bars = memo(function Bars({ peaks, color }: { peaks: Float32Array | null; color: string }) {
+/** Bars start as little dots: while the waveform is being read they ripple, and when it is ready they grow into their heights one after the other */
+const Bars = memo(function Bars({ peaks, color, wait }: { peaks: Float32Array | null; color: string; wait?: boolean }) {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    setOn(false);
+    if (!peaks) return;
+    let r2 = 0;
+    const r1 = requestAnimationFrame(() => { r2 = requestAnimationFrame(() => setOn(true)); });
+    return () => { cancelAnimationFrame(r1); cancelAnimationFrame(r2); };
+  }, [peaks]);
   return (
     <div className="absolute inset-0 flex items-center gap-[2px]" style={{ color }}>
       {Array.from({ length: BARS }, (_, i) => (
-        <i key={i} className="flex-1 min-w-[2px] rounded-full bg-current" style={{ height: `${Math.round(8 + (peaks ? peaks[i] : 0.22) * 92)}%` }} />
+        <i
+          key={i} className={`np-bar flex-1 min-w-[2px] rounded-full bg-current ${!peaks && wait ? 'np-bar-wait' : ''}`}
+          style={{ height: `${on && peaks ? Math.round(8 + peaks[i] * 92) : 6}%`, transitionDelay: on ? `${i * 4}ms` : '0ms', animationDelay: `${i * -35}ms` }}
+        />
       ))}
     </div>
   );
@@ -88,7 +103,7 @@ export function WaveSeek({ track, compact }: { track: Track; compact: boolean })
         onPointerUp={(e) => { if (!dragging.current) return; dragging.current = false; seek(at(e)); setScrub(null); }}
         onPointerCancel={() => { dragging.current = false; setScrub(null); }}
       >
-        <Bars peaks={peaks} color="rgb(var(--fl-on-surface) / 0.26)" />
+        <Bars peaks={peaks} color="rgb(var(--fl-on-surface) / 0.26)" wait />
         <div className="absolute inset-0" style={{ clipPath: `inset(0 ${100 - pct}% 0 0)` }}><Bars peaks={peaks} color="rgb(var(--fl-primary))" /></div>
         <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
           <div className="pointer-events-auto flex items-center gap-1.5" onPointerDown={(e) => e.stopPropagation()}>
@@ -108,23 +123,20 @@ export function WaveSeek({ track, compact }: { track: Track; compact: boolean })
   );
 }
 
-/** The whole player block in waveform style: title, waveform with the buttons, and a small row with favourite, file info, shuffle and repeat */
+/** The whole player block in waveform style: title, waveform with the buttons, and a small row with favourite, shuffle and repeat */
 export function WavePlayer({ track, liked, compact }: { track: Track; liked: boolean; compact: boolean }) {
   const st = useStore.getState();
   const shuffle = useStore((s) => s.shuffle);
   const repeat = useStore((s) => s.repeat);
-  const khz = track.sampleRate > 0 ? `${parseFloat((track.sampleRate / 1000).toFixed(1))} kHz` : '';
-  const info = [khz, track.bitrate > 0 ? `${track.bitrate} kbps` : '', track.format.toUpperCase()].filter(Boolean).join('  ');
   return (
     <div data-np className={`np-wave flex flex-col ${compact ? 'w-[clamp(280px,calc(100vh-320px),720px)] max-w-full gap-2' : 'w-full max-w-[640px] gap-4'}`}>
-      <div className="min-w-0">
+      <div key={track.id} className="min-w-0 animate-fade-in">
         <div className={`truncate ${compact ? 'text-title-lg font-semibold' : 'text-headline-md'}`}>{track.title}</div>
         <div className="truncate text-body-lg text-on-surface-variant">{track.artist} • {track.album}</div>
       </div>
       <WaveSeek track={track} compact={compact} />
       <div className="flex items-center justify-between gap-2">
         <IconButton icon="favorite" active={liked} fill={liked} pop title={`${tr('favorite')} (L)`} onClick={() => st.toggleLike(track.id)} />
-        <span className="text-label-md text-on-surface-variant truncate">{info}</span>
         <TransportExtras shuffle={shuffle} repeat={repeat} />
       </div>
     </div>

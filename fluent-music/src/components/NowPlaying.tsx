@@ -11,7 +11,7 @@ import { useCurrent, useStore } from '../lib/store';
 import { engine } from '../lib/audio';
 import { fetchLyricsOnline, readLyrics, writeTextFile, type OnlineLyrics } from '../lib/tauri';
 import { activeLine, parseLyrics, type Lyrics } from '../lib/lrc';
-import { playClose, playOpen, prefersReducedMotion, type MorphTargets } from '../lib/morph';
+import { EMPHASIZED, flipTransform, playClose, playOpen, prefersReducedMotion, type MorphTargets } from '../lib/morph';
 import type { VizStyle } from '../lib/types';
 import { CoverBackdrop } from './CoverBackdrop';
 
@@ -594,7 +594,33 @@ export function NowPlaying({ open = true, onClosed }: { open?: boolean; onClosed
   const layout = useStore((s) => s.settings.npLayout);
   const pstyle = useStore((s) => s.settings.npPlayer);
   const [tab, setTab] = useState<'lyrics' | 'viz' | 'queue'>(() => { const v = useStore.getState().settings.npTab; return v === 'none' ? 'lyrics' : v; });
-  const togglePanel = (p: 'lyrics' | 'queue') => setPanel((c) => (c === p ? null : p));
+  const flatPanel = useStore((s) => s.settings.npPanel) === 'flat';
+  // when a panel opens or closes the cover and the controls glide to their new place (First-Last-Invert-Play, quick)
+  const snap = useRef<{ cover: DOMRect | null; ctl: DOMRect | null } | null>(null);
+  const withFlip = (fn: () => void) => {
+    snap.current = { cover: coverRef.current?.getBoundingClientRect() ?? null, ctl: rootRef.current?.querySelector('.np-ctrl, .np-wave')?.getBoundingClientRect() ?? null };
+    fn();
+  };
+  useLayoutEffect(() => {
+    const sn = snap.current;
+    snap.current = null;
+    const root = rootRef.current;
+    if (!sn || !root || prefersReducedMotion()) return;
+    const cover = coverRef.current;
+    if (cover && sn.cover) {
+      const to = cover.getBoundingClientRect();
+      if (Math.abs(sn.cover.width - to.width) + Math.abs(sn.cover.left - to.left) + Math.abs(sn.cover.top - to.top) > 1) {
+        cover.style.transformOrigin = '0 0';
+        cover.animate({ transform: [flipTransform(sn.cover, to), 'none'] }, { duration: 280, easing: EMPHASIZED });
+      }
+    }
+    const ctl = root.querySelector<HTMLElement>('.np-ctrl, .np-wave');
+    if (ctl && sn.ctl) {
+      const to = ctl.getBoundingClientRect();
+      ctl.animate({ transform: [`translate(${sn.ctl.left - to.left}px, ${sn.ctl.top - to.top}px)`, 'none'], opacity: [0.35, 1] }, { duration: 280, easing: EMPHASIZED });
+    }
+  }, [panel]);
+  const togglePanel = (p: 'lyrics' | 'queue') => withFlip(() => setPanel((c) => (c === p ? null : p)));
   const playing = useStore((s) => s.isPlaying);
   const fx = useStore((s) => s.settings.npEffect);
   const bg = useStore((s) => s.settings.npBg);
@@ -705,12 +731,12 @@ export function NowPlaying({ open = true, onClosed }: { open?: boolean; onClosed
         {handle}
         {side ? (
           panel ? (
-            <div className="min-h-0 min-w-0">
-              <div className="np-panel np-solid h-full relative flex flex-col rounded-2xl fl-card !shadow-none !bg-surface-container-low overflow-hidden">
+            <div className="min-h-0 min-w-0 animate-slide-left" style={{ animationDuration: '240ms' }}>
+              <div className={`h-full relative flex flex-col overflow-hidden fl-card !shadow-none ${flatPanel ? '!rounded-[14px]' : 'np-panel np-solid rounded-2xl !bg-surface-container-low'}`}>
                 <div className="relative z-10 flex items-center gap-2 h-14 pl-5 pr-2 shrink-0">
                   <Icon name={panel === 'lyrics' ? 'lyrics' : 'queue_music'} size={20} className="text-on-surface-variant" />
                   <div className="flex-1 text-title-sm">{panel === 'lyrics' ? tr('tabLyrics') : tr('tabQueue')}</div>
-                  <IconButton icon="close" title={tr('close')} onClick={() => setPanel(null)} />
+                  <IconButton icon="close" title={tr('close')} onClick={() => withFlip(() => setPanel(null))} />
                 </div>
                 <div className="relative flex-1 min-h-0">
                   {panel === 'lyrics' && <LyricsPane />}

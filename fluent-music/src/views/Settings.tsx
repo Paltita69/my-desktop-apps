@@ -379,6 +379,9 @@ export function SettingsView() {
           <Row title={tr('npPlayer')} desc={tr('npPlayerDesc')}>
             <Segmented value={s.npPlayer} onChange={(v) => update({ npPlayer: v })} options={[{ value: 'glass', label: tr('npPlayerGlass') }, { value: 'wave', label: tr('npPlayerWave') }]} />
           </Row>
+          <Row title={tr('npPanel')} desc={tr('npPanelDesc')}>
+            <Segmented value={s.npPanel} onChange={(v) => update({ npPanel: v })} options={[{ value: 'flat', label: tr('npPanelFlat') }, { value: 'glass', label: tr('npPanelGlass') }]} />
+          </Row>
         </Section>}
 
         {/* Playback */}

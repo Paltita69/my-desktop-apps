@@ -56,6 +56,7 @@ export type ViewMode = 'list' | 'grid';
 export type VizStyle = 'bars' | 'wave' | 'capsules' | 'aurora' | 'bubbles' | 'dots';
 export type NpBg = 'glow' | 'blur' | 'cover';
 export type NpLayout = 'side' | 'classic';
+export type NpPanel = 'flat' | 'glass';
 export type NpPlayer = 'glass' | 'wave';
 export type NpTab = 'none' | 'lyrics' | 'viz' | 'queue';
 export type Lang = 'auto' | 'en' | 'vi' | 'es';
@@ -99,6 +100,8 @@ export interface Settings {
   npLayout: NpLayout;
   /** player block: Liquid Glass card or a waveform bar */
   npPlayer: NpPlayer;
+  /** lyrics / queue panel: flat translucent card (like the home cards) or the Liquid Glass panel */
+  npPanel: NpPanel;
   volume: number;
   muted: boolean;
   playbackRate: number;
@@ -153,6 +156,7 @@ export const defaultSettings: Settings = {
   npTab: 'none',
   npLayout: 'side',
   npPlayer: 'glass',
+  npPanel: 'flat',
   volume: 0.8,
   muted: false,
   playbackRate: 1,
