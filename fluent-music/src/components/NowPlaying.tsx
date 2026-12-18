@@ -1,6 +1,6 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { tr } from '../lib/i18n';
-import { Cover } from './Cover';
+import { CrossCover } from './Cover';
 import { Button, Icon, IconButton, Segmented } from './ui';
 import { WavePlayer } from './WaveSeek';
 import { LoadingIndicator } from './Fluent';
@@ -681,7 +681,7 @@ export function NowPlaying({ open = true, onClosed }: { open?: boolean; onClosed
   const side = layout === 'side';
   // the controls sit under the cover in the classic layout and, in the side layout, while a panel is open (so the panel has the whole right column)
   const under = !side || !!panel;
-  const coverEl = <Cover key={t.id} track={t} eager className={`np-cover ${fx ? 'np-cover-fx' : ''} cover-in w-full h-full rounded-2xl shadow-2xl transition-transform duration-slower ease-decel ${playing ? '' : 'scale-95'}`} iconSize={96} />;
+  const coverEl = <CrossCover track={t} className={`np-cover ${fx ? 'np-cover-fx' : ''} w-full h-full rounded-2xl shadow-2xl transition-transform duration-slower ease-decel ${playing ? '' : 'scale-95'}`} iconSize={96} />;
   const player = pstyle === 'wave' ? (
     <WavePlayer track={t} liked={liked} compact={under} />
   ) : (
