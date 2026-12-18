@@ -732,5 +732,5 @@ html[data-motion='reduce'] .np-bar-wait { animation: none; }
 
 /* big cover: the new picture fades in over the old one */
 @keyframes np-xfade { from { opacity: 0; } to { opacity: 1; } }
-.np-xfade { animation: np-xfade 260ms ease-out both; }
+.np-xfade { animation: np-xfade 320ms ease-in-out both; }
 html[data-motion='reduce'] .np-xfade { animation: none; }

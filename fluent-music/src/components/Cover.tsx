@@ -62,21 +62,23 @@ export function Cover({ track, className = '', iconSize = 24, round = false, eag
  */
 export function CrossCover({ track, className = '', iconSize = 96 }: { track: Track; className?: string; iconSize?: number }) {
   const seq = useRef(0);
-  const [layers, setLayers] = useState<{ key: number; track: Track; fresh: boolean }[]>(() => [{ key: 0, track, fresh: false }]);
+  // `url` is set only when the picture is already decoded: those layers are a plain <img> (no loading state, so nothing can flash)
+  const [layers, setLayers] = useState<{ key: number; track: Track; url: string | null; fresh: boolean }[]>(() => [{ key: 0, track, url: null, fresh: false }]);
   const cleanup = useRef(0);
   useEffect(() => {
     let alive = true;
     const direct = coverUrlOf(track);
     void (direct !== undefined ? Promise.resolve(direct) : loadCover(track)).then(async (u) => {
+      let ready: string | null = null;
       if (u) {
         const img = new Image();
         img.src = u;
-        try { await img.decode(); } catch { /* the Cover below repairs a missing file by itself */ }
+        try { await img.decode(); ready = u; } catch { /* missing file: the Cover below repairs it */ }
       }
       if (!alive) return;
-      setLayers((l) => (l[l.length - 1]?.track.id === track.id && l[l.length - 1]?.track.cover === track.cover ? l : [...l.slice(-1), { key: ++seq.current, track, fresh: true }]));
+      setLayers((l) => (l[l.length - 1]?.track.id === track.id && l[l.length - 1]?.track.cover === track.cover && l.length === 1 ? l : [...l.slice(-1), { key: ++seq.current, track, url: ready, fresh: true }]));
       window.clearTimeout(cleanup.current);
-      cleanup.current = window.setTimeout(() => setLayers((l) => l.slice(-1)), 360);
+      cleanup.current = window.setTimeout(() => setLayers((l) => l.slice(-1)), 420);
     });
     return () => { alive = false; };
   }, [track.id, track.cover]);
@@ -84,7 +86,13 @@ export function CrossCover({ track, className = '', iconSize = 96 }: { track: Tr
   return (
     <div className={`relative overflow-hidden ${className}`}>
       {layers.map((l) => (
-        <div key={l.key} className={`absolute inset-0 ${l.fresh ? 'np-xfade' : ''}`}><Cover track={l.track} eager iconSize={iconSize} className="w-full h-full" /></div>
+        <div key={l.key} className={`absolute inset-0 ${l.fresh ? 'np-xfade' : ''}`}>
+          {l.url ? (
+            <img src={l.url} alt="" draggable={false} className="absolute -inset-px w-[calc(100%+2px)] h-[calc(100%+2px)] max-w-none object-cover" />
+          ) : (
+            <Cover track={l.track} eager iconSize={iconSize} className="w-full h-full" />
+          )}
+        </div>
       ))}
     </div>
   );
