@@ -3,6 +3,7 @@ import { tr } from '../lib/i18n';
 import { CrossCover } from './Cover';
 import { Button, Icon, IconButton, Segmented } from './ui';
 import { WavePlayer } from './WaveSeek';
+import { AudioPanel } from './AudioPanel';
 import { LoadingIndicator } from './Fluent';
 import { SeekBar, TransportControls } from './PlayerControls';
 import { QueuePanel } from './QueuePanel';
@@ -589,7 +590,7 @@ export function NowPlaying({ open = true, onClosed }: { open?: boolean; onClosed
   }, [open]);
   const liked = useStore((s) => (t ? !!s.liked[t.id] : false));
   // the side dock opens one panel at a time (lyrics or queue); the effect is a background layer that is switched on and off
-  const [panel, setPanel] = useState<'lyrics' | 'queue' | null>(() => { const v = useStore.getState().settings.npTab; return v === 'lyrics' || v === 'queue' ? v : null; });
+  const [panel, setPanel] = useState<'lyrics' | 'queue' | 'eq' | null>(() => { const v = useStore.getState().settings.npTab; return v === 'lyrics' || v === 'queue' ? v : null; });
   const [viz, setViz] = useState(() => useStore.getState().settings.npTab === 'viz');
   const layout = useStore((s) => s.settings.npLayout);
   const pstyle = useStore((s) => s.settings.npPlayer);
@@ -621,7 +622,7 @@ export function NowPlaying({ open = true, onClosed }: { open?: boolean; onClosed
       ctl.animate({ transform: [`translate(${sn.ctl.left - to.left}px, ${sn.ctl.top - to.top}px)`, 'none'], opacity: [0.35, 1] }, { duration: 280, easing: EMPHASIZED });
     }
   }, [panel]);
-  const togglePanel = (p: 'lyrics' | 'queue') => withFlip(() => setPanel((c) => (c === p ? null : p)));
+  const togglePanel = (p: 'lyrics' | 'queue' | 'eq') => withFlip(() => setPanel((c) => (c === p ? null : p)));
   const playing = useStore((s) => s.isPlaying);
   const fx = useStore((s) => s.settings.npEffect);
   const bg = useStore((s) => s.settings.npBg);
@@ -735,13 +736,14 @@ export function NowPlaying({ open = true, onClosed }: { open?: boolean; onClosed
             <div className="min-h-0 min-w-0 animate-slide-left" style={{ animationDuration: '240ms' }}>
               <div className={`h-full relative flex flex-col overflow-hidden fl-card !shadow-none ${flatPanel ? 'np-flat-panel !rounded-[14px]' : 'np-panel np-solid rounded-2xl !bg-surface-container-low'}`} style={flatPanel ? { ['--np-panel-op' as string]: panelOp } : undefined}>
                 <div className="relative z-10 flex items-center gap-2 h-14 pl-5 pr-2 shrink-0">
-                  <Icon name={panel === 'lyrics' ? 'lyrics' : 'queue_music'} size={20} className="text-on-surface-variant" />
-                  <div className="flex-1 text-title-sm">{panel === 'lyrics' ? tr('tabLyrics') : tr('tabQueue')}</div>
+                  <Icon name={panel === 'lyrics' ? 'lyrics' : panel === 'eq' ? 'tune' : 'queue_music'} size={20} className="text-on-surface-variant" />
+                  <div className="flex-1 text-title-sm">{panel === 'lyrics' ? tr('tabLyrics') : panel === 'eq' ? tr('audioTitle') : tr('tabQueue')}</div>
                   <IconButton icon="close" title={tr('close')} onClick={() => withFlip(() => setPanel(null))} />
                 </div>
                 <div className="relative flex-1 min-h-0">
                   {panel === 'lyrics' && <LyricsPane />}
                   {panel === 'queue' && <QueuePanel embedded />}
+                  {panel === 'eq' && <div className="h-full overflow-y-auto px-5 pb-5"><AudioPanel /></div>}
                 </div>
               </div>
             </div>
@@ -766,7 +768,7 @@ export function NowPlaying({ open = true, onClosed }: { open?: boolean; onClosed
       {side && (
         <div className="absolute right-0 top-12 bottom-0 z-20 flex items-center pointer-events-none">
           <div data-np className="np-dock">
-            {([['lyrics', 'lyrics', tr('tabLyrics')], ['viz', 'equalizer', tr('tabEffects')], ['queue', 'queue_music', tr('tabQueue')]] as const).map(([k, icon, label]) => {
+            {([['lyrics', 'lyrics', tr('tabLyrics')], ['viz', 'equalizer', tr('tabEffects')], ['eq', 'tune', tr('audioEq')], ['queue', 'queue_music', tr('tabQueue')]] as const).map(([k, icon, label]) => {
               const on = k === 'viz' ? viz : panel === k;
               return (
                 <button key={k} type="button" title={label} aria-label={label} aria-pressed={on} className="np-dock-btn focus-ring" onClick={() => (k === 'viz' ? setViz((v) => !v) : togglePanel(k))}>
