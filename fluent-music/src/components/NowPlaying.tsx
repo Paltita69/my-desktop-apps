@@ -595,6 +595,7 @@ export function NowPlaying({ open = true, onClosed }: { open?: boolean; onClosed
   const pstyle = useStore((s) => s.settings.npPlayer);
   const [tab, setTab] = useState<'lyrics' | 'viz' | 'queue'>(() => { const v = useStore.getState().settings.npTab; return v === 'none' ? 'lyrics' : v; });
   const flatPanel = useStore((s) => s.settings.npPanel) === 'flat';
+  const panelOp = useStore((s) => s.settings.npPanelOpacity);
   // when a panel opens or closes the cover and the controls glide to their new place (First-Last-Invert-Play, quick)
   const snap = useRef<{ cover: DOMRect | null; ctl: DOMRect | null } | null>(null);
   const withFlip = (fn: () => void) => {
@@ -732,7 +733,7 @@ export function NowPlaying({ open = true, onClosed }: { open?: boolean; onClosed
         {side ? (
           panel ? (
             <div className="min-h-0 min-w-0 animate-slide-left" style={{ animationDuration: '240ms' }}>
-              <div className={`h-full relative flex flex-col overflow-hidden fl-card !shadow-none ${flatPanel ? '!rounded-[14px]' : 'np-panel np-solid rounded-2xl !bg-surface-container-low'}`}>
+              <div className={`h-full relative flex flex-col overflow-hidden fl-card !shadow-none ${flatPanel ? 'np-flat-panel !rounded-[14px]' : 'np-panel np-solid rounded-2xl !bg-surface-container-low'}`} style={flatPanel ? { ['--np-panel-op' as string]: panelOp } : undefined}>
                 <div className="relative z-10 flex items-center gap-2 h-14 pl-5 pr-2 shrink-0">
                   <Icon name={panel === 'lyrics' ? 'lyrics' : 'queue_music'} size={20} className="text-on-surface-variant" />
                   <div className="flex-1 text-title-sm">{panel === 'lyrics' ? tr('tabLyrics') : tr('tabQueue')}</div>

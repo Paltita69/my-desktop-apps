@@ -102,6 +102,8 @@ export interface Settings {
   npPlayer: NpPlayer;
   /** lyrics / queue panel: flat translucent card (like the home cards) or the Liquid Glass panel */
   npPanel: NpPanel;
+  /** how solid the flat lyrics / queue panel is (30..100, a soft grey) */
+  npPanelOpacity: number;
   volume: number;
   muted: boolean;
   playbackRate: number;
@@ -157,6 +159,7 @@ export const defaultSettings: Settings = {
   npLayout: 'side',
   npPlayer: 'glass',
   npPanel: 'flat',
+  npPanelOpacity: 78,
   volume: 0.8,
   muted: false,
   playbackRate: 1,

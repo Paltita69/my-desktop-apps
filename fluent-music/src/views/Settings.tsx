@@ -382,6 +382,11 @@ export function SettingsView() {
           <Row title={tr('npPanel')} desc={tr('npPanelDesc')}>
             <Segmented value={s.npPanel} onChange={(v) => update({ npPanel: v })} options={[{ value: 'flat', label: tr('npPanelFlat') }, { value: 'glass', label: tr('npPanelGlass') }]} />
           </Row>
+          {s.npPanel === 'flat' && (
+            <Row title={tr('npPanelOpacity')} desc={tr('npPanelOpacityDesc')}>
+              <div className="w-[220px]"><Slider min={30} max={100} step={2} value={s.npPanelOpacity} onChange={(v) => update({ npPanelOpacity: v })} label={tr('npPanelOpacity')} format={(v) => `${v}%`} /></div>
+            </Row>
+          )}
         </Section>}
 
         {/* Playback */}

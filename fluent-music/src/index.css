@@ -724,3 +724,8 @@ html .np-root .np-panel.np-solid { background-color: rgb(var(--fl-surface) / 0.9
 @keyframes np-bar-wait { 0%, 100% { transform: scaleY(1); opacity: 0.55; } 50% { transform: scaleY(3.2); opacity: 1; } }
 html[data-motion='reduce'] .np-bar { transition: none; }
 html[data-motion='reduce'] .np-bar-wait { animation: none; }
+
+/* flat lyrics / queue panel: a soft grey (the surface colour mixed with a little of the text colour, so never pure black), no blur; --np-panel-op sets how solid it is */
+.np-flat-panel.fl-card {
+  background: color-mix(in srgb, color-mix(in srgb, rgb(var(--fl-surface)) 80%, rgb(var(--fl-on-surface)) 20%) calc(var(--np-panel-op, 78) * 1%), transparent);
+}
