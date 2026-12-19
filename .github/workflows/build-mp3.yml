@@ -1,0 +1,52 @@
+name: Build Fluent MP3 Downloader
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: fluent-mp3-downloader
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+          package_json_file: fluent-mp3-downloader/package.json
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+          cache-dependency-path: fluent-mp3-downloader/pnpm-lock.yaml
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: swatinem/rust-cache@v2
+
+      - name: Instalar dependencias
+        run: pnpm install --frozen-lockfile
+
+      - name: Compilar instalador
+        run: pnpm tauri build
+
+      - name: Subir instalador
+        uses: actions/upload-artifact@v4
+        with:
+          name: fluent-mp3-downloader-instalador
+          if-no-files-found: error
+          path: |
+            target/release/bundle/nsis/*.exe
+            fluent-mp3-downloader/src-tauri/target/release/bundle/nsis/*.exe
+
+      - name: Subir version portable
+        uses: actions/upload-artifact@v4
+        with:
+          name: fluent-mp3-downloader-portable
+          if-no-files-found: error
+          path: |
+            target/release/fluent-mp3-downloader.exe
+            fluent-mp3-downloader/src-tauri/target/release/fluent-mp3-downloader.exe
