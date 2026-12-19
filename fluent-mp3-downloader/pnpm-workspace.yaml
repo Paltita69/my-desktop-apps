@@ -1,0 +1,5 @@
+# Cài đặt pnpm của dự án (pnpm không còn đọc trường "pnpm" trong package.json)
+# Cho phép script cài đặt của esbuild / SWC (chọn đúng binary theo nền tảng)
+allowBuilds:
+  esbuild: true
+  "@swc/core": true
