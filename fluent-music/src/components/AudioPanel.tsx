@@ -43,6 +43,13 @@ export function AudioPanel() {
           <Slider min={-12} max={12} step={1} value={s.preamp} onChange={(v) => update({ preamp: v })} label="Preamp" format={(v) => `${v > 0 ? '+' : ''}${v} dB`} />
         </div>
       </div>
+      <div className="mt-5 flex items-center justify-between gap-4">
+        <div className="min-w-0">
+          <div className="text-title-md">{tr('limiter')}</div>
+          <div className="text-body-sm text-on-surface-variant">{tr('limiterDesc')}</div>
+        </div>
+        <Switch checked={s.limiter} onChange={(v) => update({ limiter: v })} />
+      </div>
     </>
   );
 }

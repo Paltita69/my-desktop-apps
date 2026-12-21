@@ -108,6 +108,8 @@ export interface Settings {
   muted: boolean;
   playbackRate: number;
   eqEnabled: boolean;
+  /** soft limiter at the end of the audio chain: stops the crackling when the preamp / equalizer push the sound past the maximum */
+  limiter: boolean;
   eqGains: number[];
   eqPreset: string;
   preamp: number;
@@ -164,6 +166,7 @@ export const defaultSettings: Settings = {
   muted: false,
   playbackRate: 1,
   eqEnabled: false,
+  limiter: true,
   eqGains: Array(10).fill(0),
   eqPreset: 'flat',
   preamp: 0,

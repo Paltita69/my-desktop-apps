@@ -640,6 +640,9 @@ pub async fn trim_mp3(path: String, target: String, keep: Vec<(f64, f64)>, overw
         let dst = PathBuf::from(&target);
         let data = fs::read(&src).map_err(|e| e.to_string())?;
         let cut = crate::trim::cut_mp3(&data, &keep)?;
+        if cut.len() > data.len() {
+            return Err("the result would be bigger than the original".to_string());
+        }
         let part = part_path(&dst);
         fs::write(&part, cut).map_err(|e| e.to_string())?;
         finish_audio(&part, &dst, Some(&src), overwrite)?;

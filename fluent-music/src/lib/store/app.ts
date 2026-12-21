@@ -35,7 +35,7 @@ export const createAppSlice = (set: SetFn, get: GetFn, core: Core): AppSlice => 
     void api.setStartMode(cfg.startMode);
     engine.setVolume(cfg.volume, cfg.muted);
     engine.setRate(cfg.playbackRate);
-    engine.setEq(cfg.eqEnabled, cfg.eqGains, cfg.preamp);
+    engine.setEq(cfg.eqEnabled, cfg.eqGains, cfg.preamp, cfg.limiter);
     engine.setCrossfade(cfg.crossfade);
     void api.setMediaKeys(cfg.globalMediaKeys);
     void allowLibrary();
@@ -109,7 +109,7 @@ export const createAppSlice = (set: SetFn, get: GetFn, core: Core): AppSlice => 
       const s = get().settings;
       engine.setVolume(s.volume, s.muted);
       engine.setRate(s.playbackRate);
-      engine.setEq(s.eqEnabled, s.eqGains, s.preamp);
+      engine.setEq(s.eqEnabled, s.eqGains, s.preamp, s.limiter);
       engine.setCrossfade(s.crossfade);
       void api.setMediaKeys(s.globalMediaKeys);
       if (s.globalHotkeys) void api.setGlobalHotkeys(true);
@@ -261,7 +261,7 @@ export const createAppSlice = (set: SetFn, get: GetFn, core: Core): AppSlice => 
         const cur = st.byId[st.queue[st.index]];
         if (cur) engine.setReplayGain(replayGainDb(cur, settings.replayGain));
       }
-      if ('eqEnabled' in p || 'eqGains' in p || 'preamp' in p) engine.setEq(settings.eqEnabled, settings.eqGains, settings.preamp);
+      if ('eqEnabled' in p || 'eqGains' in p || 'preamp' in p || 'limiter' in p) engine.setEq(settings.eqEnabled, settings.eqGains, settings.preamp, settings.limiter);
     },
   };
 };

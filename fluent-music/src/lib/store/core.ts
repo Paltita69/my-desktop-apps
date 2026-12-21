@@ -59,6 +59,7 @@ export function createCore(set: SetFn, get: GetFn, subscribe: SubscribeFn) {
     motion: s.motion === 'on' || s.motion === 'off' ? s.motion : 'system',
     npTab: s.npTab === 'viz' || s.npTab === 'queue' || s.npTab === 'lyrics' ? s.npTab : 'none',
     npLayout: s.npLayout === 'classic' ? 'classic' : 'side',
+    limiter: s.limiter !== false,
     npPanelOpacity: Number.isFinite(s.npPanelOpacity) ? Math.min(100, Math.max(30, Math.round(s.npPanelOpacity))) : 78,
     npPanel: s.npPanel === 'glass' ? 'glass' : 'flat',
     npPlayer: s.npPlayer === 'wave' ? 'wave' : 'glass',

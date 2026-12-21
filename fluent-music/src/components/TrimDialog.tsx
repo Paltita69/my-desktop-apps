@@ -299,7 +299,9 @@ export function TrimDialog({ id, onClose }: { id: string; onClose: () => void })
     const st = useStore.getState();
     try {
       const sameFormat = /\.(mp3|flac|wav)$/i.test(t.path); // these are saved in their own format; the others as WAV
-      const target = await trimTargetPath(t.path, replace);
+      let target = await trimTargetPath(t.path, replace);
+      // an MP3 is always cut as an MP3 (never turned into a huge WAV)
+      if (/\.mp3$/i.test(t.path) && !/\.mp3$/i.test(target)) target = target.replace(/\.[^./\\]+$/, '.mp3');
       const overwrite = replace && sameFormat; // the target is then the original file itself
       const ext = (target.split('.').pop() ?? '').toLowerCase();
       // Windows will not replace or delete a file that is still open: let go of it if it is the song that is playing

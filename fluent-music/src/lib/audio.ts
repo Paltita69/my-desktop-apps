@@ -42,17 +42,36 @@ const GAPLESS_LEAD = 0.06;
  * gapless / crossfaded) + an optional Web Audio chain (ReplayGain, EQ, visualizer).
  * If the asset protocol does not allow CORS the engine plays directly, without Web Audio (ReplayGain then only attenuates).
  */
+let limiterCurveCache: Float32Array | null = null;
+/** the limiter sees the sound 18 dB quieter (x / 8) so that peaks up to 8x the maximum are still inside the curve; the curve itself undoes that */
+const LIMITER_RANGE = 8;
+/** transfer curve of the soft limiter: y = x up to T, then T + (1 - T) * tanh((x - T) / (1 - T)) (smooth, and never above 1) */
+function limiterCurve(): Float32Array {
+  if (limiterCurveCache) return limiterCurveCache;
+  const n = 8193, T = 0.8;
+  const c = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const x = ((i / (n - 1)) * 2 - 1) * LIMITER_RANGE;
+    const a = Math.abs(x);
+    c[i] = Math.sign(x) * (a <= T ? a : T + (1 - T) * Math.tanh((a - T) / (1 - T)));
+  }
+  return (limiterCurveCache = c);
+}
+
 class Engine {
   ctx: AudioContext | null = null;
   analyser: AnalyserNode | null = null;
   eqEnabled = false;
   eqGains: number[] = Array(10).fill(0);
   preampDb = 0;
+  limiterOn = true;
   corsFailed = false;
 
   private decks: [Deck, Deck];
   private cur = 0;
   private preamp: GainNode | null = null;
+  private limiter: WaveShaperNode | null = null;
+  private limIn: GainNode | null = null;
   private filters: BiquadFilterNode[] = [];
   private corsOk = false;
   private pendingStart = 0;
@@ -340,8 +359,16 @@ class Engine {
         node.connect(f);
         node = f;
       }
-      node.connect(analyser);
+      // soft limiter: exact below about -2 dB, and above that the peaks are rounded off smoothly so they never reach the hard clipping that crackles
+      const limiter = ctx.createWaveShaper();
+      limiter.oversample = '4x';
+      const limIn = ctx.createGain();
+      node.connect(limIn);
+      limIn.connect(limiter);
+      limiter.connect(analyser);
+      this.limIn = limIn;
       analyser.connect(ctx.destination);
+      this.limiter = limiter;
       this.ctx = ctx;
       this.preamp = preamp;
       this.filters = filters;
@@ -473,7 +500,8 @@ class Engine {
     }
   }
 
-  setEq(enabled: boolean, gains: number[], preampDb: number) {
+  setEq(enabled: boolean, gains: number[], preampDb: number, limiter = true) {
+    this.limiterOn = limiter;
     this.eqEnabled = enabled;
     this.eqGains = gains;
     this.preampDb = preampDb;
@@ -484,6 +512,10 @@ class Engine {
     if (!this.ctx || !this.preamp) return;
     this.preamp.gain.value = this.eqEnabled ? Math.pow(10, this.preampDb / 20) : 1;
     this.filters.forEach((f, i) => (f.gain.value = this.eqEnabled ? this.eqGains[i] ?? 0 : 0));
+    if (this.limiter && this.limIn) {
+      this.limiter.curve = this.limiterOn ? limiterCurve() : null; // no curve = the sound passes untouched
+      this.limIn.gain.value = this.limiterOn ? 1 / LIMITER_RANGE : 1;
+    }
   }
 
   getSpectrum(): Uint8Array | null {
